@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="cinema">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0b0e">
+<title>Expense Archive</title>
+<link rel="stylesheet" href="expense.css?v=1">
+<script>
+(function(){
+  var ids=['cream','cinema'],saved=null;
+  try{saved=localStorage.getItem('theme');}catch(e){}
+  var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
+  document.documentElement.dataset.theme = ids.indexOf(saved)>=0 ? saved : (sysDark?'cinema':'cream');
+})();
+</script>
+</head>
+<body class="home-body">
+
+<main class="home-stage">
+  <section class="home-card" aria-label="个人主页">
+    <div class="home-hero">
+      <div class="home-avatar" id="home-avatar" aria-hidden="true">
+        <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e8b04b"/><stop offset="1" stop-color="#c08a2e"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" fill="url(#g)" opacity=".16"/>
+          <circle cx="60" cy="60" r="56" fill="none" stroke="url(#g)" stroke-width="1.5" opacity=".5"/>
+          <text x="60" y="72" text-anchor="middle" font-size="46" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-weight="700" fill="url(#g)">¥</text>
+        </svg>
+      </div>
+      <nav class="home-entries" aria-label="站点入口">
+        <a class="home-entry" href="expense.html" aria-label="进入记账档案" data-label="记账档案">
+          <svg viewBox="0 0 48 48" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="7" y="10" width="34" height="28" rx="4"></rect>
+            <path d="M7 17h34"></path>
+            <circle cx="16" cy="25" r="2.2" fill="currentColor" stroke="none"></circle>
+            <path d="M23 25h12M23 31h8"></path>
+          </svg>
+        </a>
+      </nav>
+    </div>
+    <h1 class="home-name">Hyouka</h1>
+    <p class="home-sub">记账档案 · Expense Archive</p>
+    <p class="home-meta" id="home-meta">正在载入…</p>
+  </section>
+
+  <button class="home-theme" id="home-theme" type="button" aria-label="切换明暗主题">切换主题</button>
+</main>
+
+<script src="expense.js?v=1"></script>
+<script>
+/* 主页轻量逻辑：显示数据概况 + 主题切换 */
+(function(){
+  document.getElementById('home-theme').addEventListener('click', function(){
+    var next = document.documentElement.dataset.theme === 'cinema' ? 'cream' : 'cinema';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch(e) {}
+  });
+  fetch('data/bills.json').then(function(r){ return r.json(); }).then(function(d){
+    var items = d.items || [];
+    var exp = items.filter(function(x){ return x.y === 0; });
+    var sum = exp.reduce(function(s,x){ return s + x.a; }, 0);
+    var ts = items.map(function(x){ return x.t; });
+    var min = new Date(Math.min.apply(null, ts) + 8*3600e3);
+    var max = new Date(Math.max.apply(null, ts) + 8*3600e3);
+    function ymd(d){ return d.getUTCFullYear() + ' 年 ' + (d.getUTCMonth()+1) + ' 月'; }
+    document.getElementById('home-meta').textContent =
+      items.length.toLocaleString() + ' 条账单 · 支出 ¥' + Math.round(sum).toLocaleString() +
+      ' · ' + ymd(min) + ' 起';
+  }).catch(function(){
+    document.getElementById('home-meta').textContent = '数据载入失败';
+  });
+})();
+</script>
+</body>
+</html>
