@@ -4,9 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Expense Archive</title>
-<link rel="stylesheet" href="expense.css?v=1">
+<link rel="stylesheet" href="expense.css?v=3">
 <script>
-/* 主题持久化：与 Steam 站共用同一个键，两站切换主题保持一致 */
 (function(){
   var ids=['cream','cinema'],saved=null;
   try{saved=localStorage.getItem('theme');}catch(e){}
@@ -17,59 +16,56 @@
 </head>
 <body>
 
-<!-- ============ 页眉：左返回 · 中标题 · 右头像（切换 时间轴 ⇄ 年报） ============ -->
-<header class="x-header">
-  <a class="x-home" href="index.html" aria-label="返回个人主页">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path><path d="M9 20v-6h6v6"></path>
-    </svg>
-  </a>
-  <h1 class="x-title" id="x-title" role="button" tabindex="0" aria-label="回到页面顶部">Expense Archive</h1>
-  <div class="x-avatar" id="x-avatar" role="button" tabindex="0"
-       aria-pressed="false" aria-label="切换年度报告"></div>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="tb-back" href="index.html" aria-label="返回主页">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <h1 class="tb-title" id="tb-title" role="button" tabindex="0">Expense Archive</h1>
+    <div class="tb-actions">
+      <button class="tb-btn" id="btn-stats" type="button" aria-pressed="false">年度报告</button>
+      <button class="tb-btn tb-icon" id="btn-theme" type="button" aria-label="切换主题">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+      </button>
+    </div>
+  </div>
 </header>
 
-<!-- ============ 筛选条：左收支档位 · 右排序/年报 ============ -->
-<div class="x-bar">
-  <div class="x-seg" role="group" aria-label="按收支类型筛选">
-    <button type="button" class="x-seg-btn is-on" data-type="all" aria-pressed="true">全部</button>
-    <button type="button" class="x-seg-btn" data-type="exp" aria-pressed="false">支出</button>
-    <button type="button" class="x-seg-btn" data-type="inc" aria-pressed="false">收入</button>
+<div class="wrap">
+  <!-- 概览 -->
+  <section class="hero" id="hero" aria-label="数据概览"></section>
+
+  <!-- 筛选 -->
+  <div class="filters">
+    <div class="seg" role="group" aria-label="收支筛选">
+      <button type="button" class="is-on" data-type="all" aria-pressed="true">全部</button>
+      <button type="button" data-type="exp" aria-pressed="false">支出</button>
+      <button type="button" data-type="inc" aria-pressed="false">收入</button>
+    </div>
+    <input class="f-search" id="f-search" type="search" placeholder="搜索商户 / 备注…" autocomplete="off">
+    <select class="f-sel" id="f-cat"><option value="">全部分类</option></select>
+    <select class="f-sel" id="f-year"><option value="">全部年份</option></select>
+    <div class="seg" role="group" aria-label="排序">
+      <button type="button" class="is-on" data-sort="time" aria-pressed="true">时间</button>
+      <button type="button" data-sort="amount" aria-pressed="false">金额</button>
+    </div>
   </div>
-  <div class="x-sort" role="group" aria-label="视图与排序">
-    <button type="button" class="x-stats-btn" id="x-stats-btn" aria-pressed="false" aria-controls="x-stats">年度报告</button>
-    <button type="button" class="x-sort-btn is-on" data-sort="time" aria-pressed="true">时间</button>
-    <button type="button" class="x-sort-btn" data-sort="amount" aria-pressed="false">金额</button>
-  </div>
+
+  <!-- 时间轴列表 -->
+  <section class="list" id="list" aria-label="账单列表"></section>
+
+  <!-- 年度报告 -->
+  <section class="stats" id="stats" hidden aria-label="年度报告"></section>
 </div>
 
-<!-- 关键词 + 分类筛选（第二行，比 Watch 多一层分类，因为账单分类维度更关键） -->
-<div class="x-filter">
-  <input class="x-search" id="x-search" type="search" placeholder="搜索商户、备注、商品…" autocomplete="off">
-  <select class="x-select" id="x-cat"><option value="">全部分类</option></select>
-  <select class="x-select" id="x-year"><option value="">全部年份</option></select>
-</div>
-
-<main class="x-main">
-  <!-- 时间轴视图 -->
-  <section class="x-tl" id="x-tl" aria-label="账单时间轴"></section>
-  <!-- 年度报告视图（统计图表，由 JS 生成内联 SVG） -->
-  <section class="x-stats" id="x-stats" aria-label="年度报告" hidden></section>
-  <!-- 空态 -->
-  <div class="x-empty" id="x-empty" hidden>
-    <p class="x-empty-title">没有符合条件的记录</p>
-    <p class="x-empty-tip">试试清空搜索词，或切换「全部」收支类型。</p>
-  </div>
-</main>
-
-<footer class="x-foot">
-  <span id="x-updated">—</span>
-  <span class="x-foot-sep">·</span>
-  <span id="x-total">共 — 条账单</span>
-  <span class="x-foot-sep">·</span>
-  <a href="index.html">← 回到主页</a>
+<footer class="foot">
+  <span id="foot-range">—</span>
+  <span class="sep">·</span>
+  <span id="foot-count">共 — 条</span>
+  <span class="sep">·</span>
+  <a href="index.html">回到主页</a>
 </footer>
 
-<script src="expense.js?v=1"></script>
+<script src="expense.js?v=3"></script>
 </body>
 </html>
