@@ -40,7 +40,7 @@
   /* ---------- 分类 ---------- */
   var CAT_CN = {
     meals: '餐饮', transportation: '交通', education: '教育', shopping: '购物', snacks: '零食',
-    transfer: '转账', homeFurnishing: '家居', beauty: '美妆', clothing: '服饰', entertainment: '娱乐',
+    transfer: '转账', homeFurnishing: '家居', beauty: '美妆', makeup: '美妆', charity: '公益', clothing: '服饰', entertainment: '娱乐',
     digital: '数码', dailyNecessities: '日用品', travel: '旅行', medical: '医疗', service: '服务',
     telecommunication: '通讯', billsPayment: '缴费', socialRelations: '人情', other: '其他',
     secondHandTrading: '二手', housing: '住房', 'part-timeIncome': '兼职收入', bonus: '奖金',
@@ -63,6 +63,8 @@
     entertainment: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5l4 4 4-4M12 9v6M9 12h6"/>',
     transfer: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
     beauty: '<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M8 9h8M11 3V1h2v2"/>',
+    makeup: '<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M8 9h8M11 3V1h2v2"/>',
+    charity: '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
     travel: '<path d="M3 14l9-3 9 3-9 3-9-3z"/><path d="M12 11V4l6 2-6 2"/>',
     medical: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M12 10v6M9 13h6M9 3h6"/>',
     service: '<path d="M14 6a4 4 0 1 0-5 5l-5 7 2 2 7-5a4 4 0 0 0 1-9z"/>',
