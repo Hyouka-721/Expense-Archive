@@ -1,0 +1,159 @@
+/* ============================================================
+   Shared utils — 三页共用：主题、数据、分类图标、日期、聚合
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  var TZ = 8 * 3600 * 1000;
+
+  /* ---------- 日期 ---------- */
+  function d(ms) { return new Date(ms + TZ); }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function ymd(ms) { var x = d(ms); return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate()); }
+  function ymKey(ms) { var x = d(ms); return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1); }
+  function dayKey(ms) { return ymd(ms); }
+  function ymLabel(ms) { var x = d(ms); return x.getUTCFullYear() + ' 年 ' + (x.getUTCMonth() + 1) + ' 月'; }
+  function monthShort(ms) { var x = d(ms); return (x.getUTCMonth() + 1) + '月'; }
+  function dayLabel(ms) { var x = d(ms); return (x.getUTCMonth() + 1) + '月' + x.getUTCDate() + '日'; }
+  function timeOf(ms) { var x = d(ms); return pad(x.getUTCHours()) + ':' + pad(x.getUTCMinutes()); }
+  function yearOf(ms) { return d(ms).getUTCFullYear(); }
+  var WD = ['日', '一', '二', '三', '四', '五', '六'];
+  function weekday(ms) { return WD[d(ms).getUTCDay()]; }
+
+  /* ---------- 数字 ---------- */
+  function i18n(n) { return Number(n).toLocaleString('zh-CN'); }
+  function i18n2(v) { return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function money(v) { return '¥' + i18n2(v); }
+  function money0(v) { return '¥' + i18n(Math.round(v)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    var mag = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    var ms = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10];
+    for (var i = 0; i < ms.length; i++) if (v <= ms[i] * mag) return ms[i] * mag;
+    return 10 * mag;
+  }
+
+  /* ---------- 分类 ---------- */
+  var CAT_CN = {
+    meals: '餐饮', transportation: '交通', education: '教育', shopping: '购物', snacks: '零食',
+    transfer: '转账', homeFurnishing: '家居', beauty: '美妆', clothing: '服饰', entertainment: '娱乐',
+    digital: '数码', dailyNecessities: '日用品', travel: '旅行', medical: '医疗', service: '服务',
+    telecommunication: '通讯', billsPayment: '缴费', socialRelations: '人情', other: '其他',
+    secondHandTrading: '二手', housing: '住房', 'part-timeIncome': '兼职收入', bonus: '奖金',
+    salary: '工资', 'tobacco&alcohol': '烟酒', sports: '运动', insurance: '保险',
+    accommodation: '住宿', ticket: '票务', fruit: '水果', groceries: '买菜', coffee: '咖啡'
+  };
+  function catCn(c) { return CAT_CN[c] || c || '未分类'; }
+
+  /* 线性图标（Lucide 风格，内联 SVG，零依赖） */
+  var ICONS = {
+    meals: '<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 0-3 2-3 5v3h6V8c0-3-1-5-3-5zM17 11v10"/>',
+    transportation: '<rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 18v3M16 18v3"/><circle cx="8.5" cy="14.5" r=".8" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".8" fill="currentColor"/>',
+    education: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9v5c0 1.5 2.2 3 5 3s5-1.5 5-3V9M21 7v6"/>',
+    shopping: '<path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+    snacks: '<path d="M7 3h10l-1 18H8L7 3z"/><path d="M8 9h8M8 14h8"/>',
+    homeFurnishing: '<path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M3 11h18v7H3zM6 18v3M18 18v3M7 11V8h10v3"/>',
+    clothing: '<path d="M8 3L4 6l2 4 2-1v12h8V9l2 1 2-4-4-3-2 2h-4L8 3z"/>',
+    digital: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20M8 16v4M16 16v4"/>',
+    dailyNecessities: '<path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+    entertainment: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5l4 4 4-4M12 9v6M9 12h6"/>',
+    transfer: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+    beauty: '<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M8 9h8M11 3V1h2v2"/>',
+    travel: '<path d="M3 14l9-3 9 3-9 3-9-3z"/><path d="M12 11V4l6 2-6 2"/>',
+    medical: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M12 10v6M9 13h6M9 3h6"/>',
+    service: '<path d="M14 6a4 4 0 1 0-5 5l-5 7 2 2 7-5a4 4 0 0 0 1-9z"/>',
+    telecommunication: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    billsPayment: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"/><path d="M9 7h6M9 11h6M9 15h3"/>',
+    socialRelations: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M8 4l4-2 4 2"/>',
+    other: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    secondHandTrading: '<path d="M4 7h16M8 7V4h8v3M6 7l1 14h10l1-14"/>',
+    housing: '<path d="M3 11l9-7 9 7v9H3v-9z"/><path d="M9 20v-6h6v6"/>',
+    'part-timeIncome': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
+    bonus: '<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5L12 3z"/>',
+    salary: '<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 6V4h12v2"/>',
+    'tobacco&alcohol': '<path d="M9 3h6v4H9zM8 7h8l-1 14H9L8 7z"/>',
+    sports: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/>',
+    insurance: '<path d="M12 2l9 4v6c0 5-4 9-9 10-5-1-9-5-9-10V6l9-4z"/><path d="M9 12l2 2 4-4"/>',
+    accommodation: '<path d="M3 20V7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v13M16 11h3a2 2 0 0 1 2 2v7M3 20h18"/><path d="M7 9h2M11 9h2M7 13h2M11 13h2"/>',
+    ticket: '<path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 0 0-4V4H3v4z"/><path d="M12 4v4M12 12v4"/>',
+    fruit: '<path d="M12 8c-3-4-9-2-9 4 0 5 4 9 9 9s9-4 9-9c0-6-6-8-9-4z"/><path d="M12 8V4M12 4c2-2 4-2 5-1"/>',
+    groceries: '<path d="M4 8h16l-2 13H6L4 8z"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/>',
+    coffee: '<path d="M4 8h13v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2M7 3v3M11 3v3"/>'
+  };
+  function catIcon(c) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[c] || ICONS.other) + '</svg>';
+  }
+
+  /* ---------- 数据加载 ---------- */
+  function load(cb) {
+    fetch('data/bills.json').then(function (r) { return r.json(); }).then(function (data) {
+      var items = data.items || [];
+      items.sort(function (a, b) { return b.t - a.t; });
+      cb(items);
+    }).catch(function () { cb(null); });
+  }
+  function loadError(msg) {
+    msg = msg || '请用 http(s) 打开页面（file:// 下 fetch 会被拦截）';
+    document.body.insertAdjacentHTML('beforeend',
+      '<div style="padding:60px 20px;text-align:center;color:var(--mute)">' + esc(msg) + '</div>');
+  }
+
+  /* ---------- 主题 ---------- */
+  function initTheme(onChange) {
+    var ids = ['cream', 'cinema'], saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) {}
+    var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches;
+    document.documentElement.dataset.theme = ids.indexOf(saved) >= 0 ? saved : (sysDark ? 'cinema' : 'cream');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    function syncMeta() {
+      if (meta) meta.setAttribute('content', document.documentElement.dataset.theme === 'cinema' ? '#0a1020' : '#ffffff');
+    }
+    syncMeta();
+    var btn = document.getElementById('btn-theme');
+    if (btn) btn.addEventListener('click', function () {
+      var next = document.documentElement.dataset.theme === 'cinema' ? 'cream' : 'cinema';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      syncMeta();
+      if (onChange) onChange();
+    });
+  }
+
+  /* ---------- 聚合 ---------- */
+  function groupByMonth(items, kind) {
+    var map = {}, order = [];
+    items.forEach(function (x) {
+      if (kind === 'exp' && x.y !== 0) return;
+      if (kind === 'inc' && x.y !== 1) return;
+      var k = ymKey(x.t);
+      if (!map[k]) { map[k] = []; order.push(k); }
+      map[k].push(x);
+    });
+    return { map: map, order: order.sort().reverse() };
+  }
+  function sum(items, kind) {
+    return items.reduce(function (s, x) { return s + (!kind || (kind === 'exp' && x.y === 0) || (kind === 'inc' && x.y === 1) ? x.a : 0); }, 0);
+  }
+  function groupByDay(items) {
+    var map = {}, order = [];
+    items.forEach(function (x) {
+      var k = dayKey(x.t);
+      if (!map[k]) { map[k] = []; order.push(k); }
+      map[k].push(x);
+    });
+    return { map: map, order: order.sort().reverse() };
+  }
+
+  global.XB = {
+    TZ: TZ, d: d, pad: pad, ymd: ymd, ymKey: ymKey, dayKey: dayKey, ymLabel: ymLabel,
+    monthShort: monthShort, dayLabel: dayLabel, timeOf: timeOf, yearOf: yearOf, weekday: weekday,
+    i18n: i18n, i18n2: i18n2, money: money, money0: money0, esc: esc, niceMax: niceMax,
+    CAT_CN: CAT_CN, catCn: catCn, catIcon: catIcon, load: load, loadError: loadError,
+    initTheme: initTheme, groupByMonth: groupByMonth, sum: sum, groupByDay: groupByDay
+  };
+})(window);

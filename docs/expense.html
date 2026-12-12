@@ -4,89 +4,175 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#ffffff">
-<title>Expense Archive</title>
+<title>账单明细 · Expense Archive</title>
 <link rel="icon" href="img/favicon-invoice.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="img/favicon-invoice-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=7">
-<script>
-(function(){
-  var ids=['cream','cinema'],saved=null;
-  try{saved=localStorage.getItem('theme');}catch(e){}
-  var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
-  var t=ids.indexOf(saved)>=0 ? saved : (sysDark?'cinema':'cream');
-  document.documentElement.dataset.theme=t;
-  document.write('<meta name="theme-color" content="'+(t==='cinema'?'#0a1020':'#ffffff')+'">');
-})();
-</script>
+<link rel="stylesheet" href="expense.css?v=8">
+<script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-in">
-    <a class="brand" href="index.html" aria-label="返回主页">
-      <span class="brand-mark">¥</span>
-      <span class="brand-name">Expense Archive</span>
-    </a>
-    <div class="top-actions">
-      <button class="pill ghost" id="btn-stats" type="button" aria-pressed="false">年度报告</button>
-      <button class="icon-btn" id="btn-theme" type="button" aria-label="切换主题">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
-      </button>
+<header class="appbar">
+  <div class="appbar-in">
+    <a class="back" href="index.html" aria-label="返回首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="income-tabs" role="group" aria-label="收支筛选">
+      <button type="button" class="is-on" data-kind="exp" aria-pressed="true">支出</button>
+      <button type="button" data-kind="inc" aria-pressed="false">收入</button>
+    </div>
+    <div class="right">
+      <button class="icon-btn" id="btn-theme" type="button" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></button>
     </div>
   </div>
 </header>
 
-<!-- Hero：Stripe mesh + 大留白 -->
-<section class="hero-band">
-  <div class="page">
-    <div class="hero">
-      <div>
-        <div class="eyebrow">Expense Archive · 2018—2026</div>
-        <div class="hero-label">累计支出</div>
-        <div class="hero-number num" id="hero-number">—</div>
-        <div class="hero-sub" id="hero-sub">载入中…</div>
-      </div>
-      <div class="hero-side" id="hero-side"></div>
+<div class="page">
+  <div class="period-bar">
+    <div class="seg period" role="group" aria-label="时间粒度">
+      <button type="button" data-period="week" aria-pressed="false">周</button>
+      <button type="button" class="is-on" data-period="month" aria-pressed="true">月</button>
+      <button type="button" data-period="year" aria-pressed="false">年</button>
+    </div>
+    <div class="month-nav">
+      <button type="button" id="prev-month" aria-label="上一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="cur" id="cur-period">—</span>
+      <button type="button" id="next-month" aria-label="下一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
   </div>
-</section>
 
-<!-- 筛选 -->
-<div class="toolbar">
-  <div class="page">
-    <div class="toolbar-in">
-      <div class="seg" role="group" aria-label="收支筛选">
-        <button type="button" class="is-on" data-type="all" aria-pressed="true">全部</button>
-        <button type="button" data-type="exp" aria-pressed="false">支出</button>
-        <button type="button" data-type="inc" aria-pressed="false">收入</button>
-      </div>
-      <input class="input" id="f-search" type="search" placeholder="搜索商品 / 商户 / 备注…" autocomplete="off">
-      <select class="select" id="f-cat"><option value="">全部分类</option></select>
-      <select class="select" id="f-year"><option value="">全部年份</option></select>
-      <div class="seg" role="group" aria-label="排序">
-        <button type="button" class="is-on" data-sort="time" aria-pressed="true">时间</button>
-        <button type="button" data-sort="amount" aria-pressed="false">金额</button>
+  <div class="amount-hero">
+    <div class="big num" id="period-total">—</div>
+    <div class="meta">
+      <div class="count"><b id="period-count">—</b> 条记账</div>
+      <button class="filter-btn" id="filter-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        筛选
+      </button>
+    </div>
+  </div>
+
+  <div id="filter-panel" style="display:none;margin-bottom:18px">
+    <div class="toolbar" style="position:static;background:transparent;backdrop-filter:none;border:0;padding:0">
+      <div class="toolbar-in" style="padding:0">
+        <input class="input" id="f-search" type="search" placeholder="搜索商品 / 商户 / 备注…" autocomplete="off">
+        <select class="select" id="f-cat"><option value="">全部分类</option></select>
       </div>
     </div>
   </div>
+
+  <div id="days" class="list"></div>
 </div>
 
-<main class="page content">
-  <div class="list" id="list" aria-label="账单列表"></div>
-  <div class="report" id="report" hidden aria-label="年度报告"></div>
-</main>
-
 <footer class="foot">
-  <div class="foot-in">
-    <span id="foot-range">—</span><span class="sep">·</span>
-    <span id="foot-count">共 — 条</span><span class="sep">·</span>
-    <a href="index.html">回到主页</a>
-  </div>
+  <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="analysis.html">查看账单分析 →</a></div>
 </footer>
 
-<script src="expense.js?v=7"></script>
+<script src="shared.js"></script>
+<script>
+(function () {
+  var items, state = { kind: 'exp', period: 'month', offset: 0, search: '', cat: '' };
+  XB.initTheme(render);
+  XB.load(function (data) {
+    if (!data) { XB.loadError(); return; }
+    items = data;
+    fillCats(); render();
+  });
+
+  function fillCats() {
+    var cats = {}, sel = document.getElementById('f-cat');
+    items.forEach(function (x) { cats[XB.catCn(x.c)] = 1; });
+    Object.keys(cats).sort().forEach(function (c) {
+      var o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o);
+    });
+  }
+
+  /* 当前锚点：数据最新月份 */
+  function anchor() {
+    var gm = XB.groupByMonth(items, 'all');
+    return gm.order[0];
+  }
+
+  function currentItems() {
+    var gm = XB.groupByMonth(items, state.kind);
+    var order = gm.order;
+    var idx = order.indexOf(anchor());
+    var target = order[idx + state.offset] || order[0];
+    var list = (gm.map[target] || []).slice();
+    if (state.search) {
+      var q = state.search.toLowerCase();
+      list = list.filter(function (x) {
+        return ((x.p || '') + ' ' + (x.r || '') + ' ' + (x.m || '') + ' ' + XB.catCn(x.c)).toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    if (state.cat) list = list.filter(function (x) { return XB.catCn(x.c) === state.cat; });
+    return { items: list, key: target };
+  }
+
+  function render() {
+    if (!items) return;
+    var res = currentItems();
+    var total = XB.sum(res.items);
+    document.getElementById('period-total').textContent = XB.money(total);
+    document.getElementById('period-count').textContent = XB.i18n(res.items.length);
+    var dt = XB.d(items[0].t);
+    var yr = Number(res.key.slice(0, 4)), mo = Number(res.key.slice(5, 7));
+    document.getElementById('cur-period').textContent = yr + ' 年 ' + mo + ' 月';
+    document.getElementById('prev-month').disabled = false;
+    document.getElementById('next-month').disabled = state.offset >= 0;
+    document.getElementById('next-month').style.opacity = state.offset >= 0 ? '.4' : '1';
+
+    var gd = XB.groupByDay(res.items);
+    var html = gd.order.map(function (dk) {
+      var rows = gd.map[dk];
+      var e = XB.sum(rows, 'exp'), inc = XB.sum(rows, 'inc');
+      return '<div class="day-card"><div class="day-head">' +
+        '<span class="d">' + XB.dayLabel(rows[0].t) + '　周' + XB.weekday(rows[0].t) + '</span>' +
+        '<span class="sums">支出 <b>¥' + XB.i18n2(e) + '</b>　收入 <b>¥' + XB.i18n2(inc) + '</b></span></div>' +
+        rows.map(rowHtml).join('') + '</div>';
+    }).join('');
+    document.getElementById('days').innerHTML = html || '<div style="padding:50px;text-align:center;color:var(--mute)">这段时间没有符合条件的记账</div>';
+    var ts = items.map(function (x) { return x.t; });
+    document.getElementById('foot-range').textContent = XB.ymd(Math.min.apply(null, ts)) + ' — ' + XB.ymd(Math.max.apply(null, ts));
+  }
+
+  function rowHtml(x) {
+    var goods = x.p || x.r || x.m || '(未记录)';
+    var sub = XB.timeOf(x.t) + ' | ' + (x.p && x.r ? x.r : (x.m || x.c));
+    return '<div class="day-item">' +
+      '<span class="cat-icon">' + XB.catIcon(x.c) + '</span>' +
+      '<div class="info"><span class="nm">' + XB.esc(goods) + '</span><span class="sub">' + XB.esc(sub) + '</span></div>' +
+      '<span class="amt ' + (x.y === 1 ? 'inc' : 'exp') + '">' + (x.y === 1 ? '+' : '−') + XB.money(x.a) + '</span>' +
+      '</div>';
+  }
+
+  /* 交互 */
+  document.querySelectorAll('.income-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.income-tabs button').forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed','false'); });
+      b.classList.add('is-on'); b.setAttribute('aria-pressed','true');
+      state.kind = b.dataset.kind; render();
+    });
+  });
+  document.querySelectorAll('.seg.period button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.seg.period button').forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed','false'); });
+      b.classList.add('is-on'); b.setAttribute('aria-pressed','true');
+      state.period = b.dataset.period; render();
+    });
+  });
+  document.getElementById('prev-month').addEventListener('click', function () { state.offset--; render(); });
+  document.getElementById('next-month').addEventListener('click', function () { if (state.offset < 0) { state.offset++; render(); } });
+  var filterBtn = document.getElementById('filter-btn'), panel = document.getElementById('filter-panel');
+  filterBtn.addEventListener('click', function () {
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  });
+  var timer = null;
+  document.getElementById('f-search').addEventListener('input', function (e) {
+    clearTimeout(timer); timer = setTimeout(function () { state.search = e.target.value.trim(); render(); }, 180);
+  });
+  document.getElementById('f-cat').addEventListener('change', function (e) { state.cat = e.target.value; render(); });
+})();
+</script>
 </body>
 </html>

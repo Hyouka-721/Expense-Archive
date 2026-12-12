@@ -4,69 +4,144 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#ffffff">
-<title>Hyouka · Expense Archive</title>
+<title>我的账单 · Expense Archive</title>
 <link rel="icon" href="img/favicon-invoice.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="img/favicon-invoice-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=7">
-<script>
-(function(){
-  var ids=['cream','cinema'],saved=null;
-  try{saved=localStorage.getItem('theme');}catch(e){}
-  var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
-  var t=ids.indexOf(saved)>=0 ? saved : (sysDark?'cinema':'cream');
-  document.documentElement.dataset.theme=t;
-})();
-</script>
+<link rel="stylesheet" href="expense.css?v=8">
+<script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
 
-<div class="home">
-  <div class="home-inner">
-    <div class="home-mark">¥</div>
-    <h1 class="home-name">Hyouka</h1>
-    <p class="home-desc">Expense Archive · 记账档案</p>
-
-    <div class="home-hero-lbl">累计支出 · TOTAL SPEND</div>
-    <div class="home-hero-num num" id="home-total">—</div>
-    <div class="home-meta" id="home-range">载入中…</div>
-
-    <div class="home-stats">
-      <div class="home-stat"><div class="v num inc" id="home-income">—</div><div class="l">总收入</div></div>
-      <div class="home-stat"><div class="v num" id="home-count">—</div><div class="l">账单条数</div></div>
-      <div class="home-stat"><div class="v num" id="home-avg">—</div><div class="l">笔均消费</div></div>
-    </div>
-
-    <a class="home-link" href="expense.html">
-      进入账单
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </a>
-    <div class="home-foot">数据来自 OPPO 小布记忆本地备份 · <span id="home-year"></span></div>
+<div class="page">
+  <div class="home-heading">
+    <h1>我的账单</h1>
+    <div class="sub" id="home-count">— 条记账</div>
   </div>
+
+  <!-- 双卡片入口：左进明细，右进分析 -->
+  <div class="entry-grid">
+    <a class="entry-card" href="expense.html">
+      <div class="ec-top">
+        <div>
+          <div class="ec-label" id="left-label">本月总支出</div>
+          <div class="ec-value num" id="left-value">—</div>
+        </div>
+        <span class="ec-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </div>
+      <div class="ec-divider"></div>
+      <div class="ec-row"><span>今日支出</span><span class="v num zero" id="today-exp">—</span></div>
+      <div class="ec-row"><span>今日收入</span><span class="v num zero" id="today-inc">—</span></div>
+      <div class="ec-note">点击进入账单明细 →</div>
+    </a>
+
+    <a class="entry-card" href="analysis.html">
+      <div class="ec-top">
+        <div>
+          <div class="ec-label" id="right-label">本月日均支出</div>
+          <div class="ec-value num" id="right-value">—</div>
+        </div>
+        <span class="ec-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </div>
+      <div class="ec-divider"></div>
+      <div class="ec-spark" id="home-spark"></div>
+      <div class="ec-note">点击进入账单分析 →</div>
+    </a>
+  </div>
+
+  <div class="section-head">
+    <h2 id="recent-title">最近账单</h2>
+    <a href="expense.html">全部 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
+  </div>
+  <div id="recent-days" class="list"></div>
 </div>
 
+<footer class="foot">
+  <div class="foot-in">
+    <span id="foot-range">—</span><span class="sep">·</span>
+    <button class="home-theme" id="btn-theme" type="button" aria-label="切换主题" style="appearance:none;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;cursor:pointer">切换主题</button>
+  </div>
+</footer>
+
+<script src="shared.js"></script>
 <script>
 (function () {
-  document.getElementById('home-year').textContent = new Date().getFullYear();
-  function i18n(n) { return Number(n).toLocaleString('zh-CN'); }
-  function pad(n) { return n < 10 ? '0' + n : '' + n; }
-  fetch('data/bills.json').then(function (r) { return r.json(); }).then(function (d) {
-    var items = d.items || [], TZ = 8 * 3600 * 1000;
-    var exp = items.filter(function (x) { return x.y === 0; });
-    var inc = items.filter(function (x) { return x.y === 1; });
-    var expSum = exp.reduce(function (s, x) { return s + x.a; }, 0);
-    var incSum = inc.reduce(function (s, x) { return s + x.a; }, 0);
+  var items;
+  XB.initTheme();
+  XB.load(function (data) {
+    if (!data) { XB.loadError(); return; }
+    items = data;
+    render();
+  });
+
+  function render() {
     var ts = items.map(function (x) { return x.t; });
-    function fmt(ms) { var t = new Date(ms + TZ); return t.getUTCFullYear() + '.' + pad(t.getUTCMonth() + 1); }
-    document.getElementById('home-total').textContent = '¥' + i18n(Math.round(expSum));
-    document.getElementById('home-income').textContent = '¥' + i18n(Math.round(incSum));
-    document.getElementById('home-count').textContent = i18n(items.length);
-    document.getElementById('home-avg').textContent = '¥' + (expSum / Math.max(exp.length, 1)).toFixed(2);
-    document.getElementById('home-range').textContent =
-      fmt(Math.min.apply(null, ts)) + ' — ' + fmt(Math.max.apply(null, ts)) + ' · ' + i18n(exp.length) + ' 笔支出';
-  }).catch(function () { document.getElementById('home-range').textContent = '数据载入失败'; });
+    var min = Math.min.apply(null, ts), max = Math.max.apply(null, ts);
+    document.getElementById('home-count').textContent = XB.i18n(items.length) + ' 条记账';
+    document.getElementById('foot-range').textContent = XB.ymd(min) + ' — ' + XB.ymd(max);
+
+    var gm = XB.groupByMonth(items, 'all');
+    var curKey = gm.order[0], cur = gm.map[curKey];
+    var exp = cur.filter(function (x) { return x.y === 0; });
+    var expSum = exp.reduce(function (s, x) { return s + x.a; }, 0);
+    var dt0 = XB.d(cur[0].t);
+    var daysInMonth = new Date(dt0.getUTCFullYear(), dt0.getUTCMonth() + 1, 0).getUTCDate();
+    var avg = expSum / daysInMonth;
+
+    document.getElementById('left-label').textContent = XB.monthShort(cur[0].t) + '总支出';
+    document.getElementById('left-value').textContent = XB.money(expSum);
+
+    var todayKey = XB.ymd(Date.now());
+    var todayItems = items.filter(function (x) { return XB.ymd(x.t) === todayKey; });
+    document.getElementById('today-exp').textContent = XB.money(XB.sum(todayItems, 'exp'));
+    document.getElementById('today-inc').textContent = XB.money(XB.sum(todayItems, 'inc'));
+
+    document.getElementById('right-label').textContent = XB.monthShort(cur[0].t) + '日均支出';
+    document.getElementById('right-value').textContent = XB.money(avg);
+    document.getElementById('home-spark').innerHTML = sparkline(cur);
+
+    var gd = XB.groupByDay(cur);
+    document.getElementById('recent-title').textContent = XB.monthShort(cur[0].t) + '账单';
+    var html = gd.order.slice(0, 4).map(function (dk) {
+      var rows = gd.map[dk];
+      var e = XB.sum(rows, 'exp'), inc = XB.sum(rows, 'inc');
+      return '<div class="day-card"><div class="day-head">' +
+        '<span class="d">' + XB.dayLabel(rows[0].t) + '</span>' +
+        '<span class="sums">支出 <b>¥' + XB.i18n2(e) + '</b>　收入 <b>¥' + XB.i18n2(inc) + '</b></span></div>' +
+        rows.slice(0, 6).map(rowHtml).join('') + '</div>';
+    }).join('');
+    document.getElementById('recent-days').innerHTML = html;
+  }
+
+  function rowHtml(x) {
+    var goods = x.p || x.r || x.m || '(未记录)';
+    var sub = XB.timeOf(x.t) + ' | ' + (x.p && x.r ? x.r : (x.m || x.c));
+    return '<div class="day-item">' +
+      '<span class="cat-icon">' + XB.catIcon(x.c) + '</span>' +
+      '<div class="info"><span class="nm">' + XB.esc(goods) + '</span><span class="sub">' + XB.esc(sub) + '</span></div>' +
+      '<span class="amt ' + (x.y === 1 ? 'inc' : 'exp') + '">' + (x.y === 1 ? '+' : '−') + XB.money(x.a) + '</span>' +
+      '</div>';
+  }
+
+  function sparkline(items) {
+    var W = 400, H = 76, pad = 6;
+    var dt = XB.d(items[0].t);
+    var daysInMonth = new Date(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0).getUTCDate();
+    var vals = new Array(daysInMonth).fill(0);
+    items.forEach(function (x) { if (x.y === 0) vals[XB.d(x.t).getUTCDate() - 1] += x.a; });
+    var mx = XB.niceMax(Math.max.apply(null, vals));
+    var bw = (W - pad * 2) / daysInMonth;
+    var acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#533afd';
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img">';
+    vals.forEach(function (v, i) {
+      var h = Math.max(v > 0 ? 2 : 0, (H - pad * 2) * v / mx);
+      s += '<rect x="' + (pad + i * bw).toFixed(1) + '" y="' + (H - pad - h).toFixed(1) +
+        '" width="' + Math.max(1.5, bw - 1).toFixed(1) + '" height="' + h.toFixed(1) +
+        '" rx="1" fill="' + acc + '" opacity="' + (v > 0 ? '.8' : '.12') + '"><title>' + (i + 1) + '日: ¥' + XB.i18n2(v) + '</title></rect>';
+    });
+    return s + '</svg>';
+  }
 })();
 </script>
 </body>
