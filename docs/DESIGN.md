@@ -26,10 +26,23 @@
 
 ## 排版
 
-- Display 数字：`weight 300` + `letter-spacing -.045em`（Stripe/Apple tight），hero 用 `clamp(44px,6.4vw,68px)`。
-- Body：`15px / 400 / 1.4`，**不用 500**（Apple 字阶：300/400/600/700）。
-- **所有金额、日期、计数**统一 `font-variant-numeric: tabular-nums` + `font-feature-settings:"tnum"`（Stripe 财务 DNA）。
-- `font-feature-settings:"ss01"` 全局开启（Stripe）。
+### 🔴 中文可读性优先（2026-12-12 修正，勿再回退）
+
+照搬 Stripe/Apple 的「weight 300 细字重 + 负字距」**只适用于拉丁字母**。中文方块字在 Windows 微软雅黑上没有 300 字重，会渲染成发虚的假细体；负字距还会让中文字挤在一起。因此本站：
+
+- **中文元素一律 `weight 500/600` + `letter-spacing: 0`**，绝不用 300，绝不给中文负字距。
+- **中文正文 16px**（不是 15），次要文字最低 12px，注释最低 11px；宁可大一点也不要难读。
+- **数字是例外**：金额/日期/计数是拉丁字形，保留 `weight 500` + 轻微负字距 `-.02em` + 等宽数字，竖着能对齐。
+- 字体栈：-apple-system / BlinkMacSystemFont / "Segoe UI" / "PingFang SC" / "Microsoft YaHei"，**不依赖 Inter**（Windows 上通常没装，回退反而更乱）。
+- `font-feature-settings: "ss01"` 只适用于 Stripe 的 Sohne 字体，**本站不用**；只在数字元素上开 `tnum`。
+- 次要文字对比度：`--mute` 在浅色下至少 `#52627a`，`--faint` 至少 `#6b7c93`，别用更淡的灰。
+
+### 字阶
+
+- hero 数字：`clamp(46px, 6.8vw, 72px) / weight 500 / letter-spacing -.025em`。
+- 中文标题：16px / 600，无字距压缩。
+- Body：16px / 400 / 1.5。
+- **所有金额、日期、计数**统一 `font-variant-numeric: tabular-nums` + `font-feature-settings:"tnum"` + Segoe UI 数字字体栈（Stripe 财务 DNA）。
 
 ## 组件语法
 
@@ -43,7 +56,7 @@
 
 - 不引入第二个强调色（靛蓝之外只有数据语义色 expense/income）。
 - 不给列表行、按钮加阴影（阴影只给年报卡片）。
-- display 不用 weight 500 以上；正文不用 500。
+- display 数字可用 500；**中文 display 必须 500/600，绝不用 300**；正文中文 400，不用 500 的假细体。
 - 不把渐变用于 hero 之外的任何区域（Tesla）。
 - 不做装饰性边框/图案/纹理。
 
