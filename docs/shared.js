@@ -126,6 +126,27 @@
     });
   }
 
+  /* ---------- 标题：备注优先 ----------
+     p = 商品名（商户侧原始值，如「商户_张付娟」「公交乘车」「SteamPurchase」）
+     r = 备注（用户自己写的，如「床毯」「物业费」「高邮16路」）—— 信息量远高于商品名，
+             所以主标题优先用它，商品名让位到副标题。
+     m = 商户名（无 p 无 r 时兜底）
+     副标题按主标题来源补齐剩下的信息，去重、不留空。 */
+  function titleParts(x) {
+    var p = (x.p || '').trim(), r = (x.r || '').trim(), m = (x.m || '').trim();
+    var primary = r || p || m || '未记录';
+    var rest = [];
+    function push(s) {
+      if (!s || s === primary) return;
+      for (var i = 0; i < rest.length; i++) if (rest[i] === s) return;
+      rest.push(s);
+    }
+    if (r) { push(m); push(p); }   /* 备注当标题：商户 + 原商品名垫在副标题 */
+    else { push(m); }             /* 商品名当标题：副标题给商户 */
+    if (!rest.length) push(catCn(x.c));  /* 都没有就退到分类（用中文名，别露出英文 key） */
+    return { primary: primary, secondary: rest.join(' · ') };
+  }
+
   /* ---------- 聚合 ---------- */
   function groupByMonth(items, kind) {
     var map = {}, order = [];
@@ -156,6 +177,7 @@
     monthShort: monthShort, dayLabel: dayLabel, timeOf: timeOf, yearOf: yearOf, weekday: weekday,
     i18n: i18n, i18n2: i18n2, money: money, money0: money0, esc: esc, niceMax: niceMax,
     CAT_CN: CAT_CN, catCn: catCn, catIcon: catIcon, load: load, loadError: loadError,
-    initTheme: initTheme, groupByMonth: groupByMonth, sum: sum, groupByDay: groupByDay
+    initTheme: initTheme, groupByMonth: groupByMonth, sum: sum, groupByDay: groupByDay,
+    titleParts: titleParts
   };
 })(window);

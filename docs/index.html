@@ -65,7 +65,7 @@
   </div>
 </footer>
 
-<script src="shared.js?v=10"></script>
+<script src="shared.js?v=11"></script>
 <script>
 (function () {
   var items;
@@ -158,11 +158,11 @@
   document.getElementById('month-next').addEventListener('click', function () { if (monthOffset < 0) { monthOffset++; render(); } });
 
   function rowHtml(x) {
-    var goods = x.p || x.r || x.m || '(未记录)';
-    var sub = XB.timeOf(x.t) + ' | ' + (x.p && x.r ? x.r : (x.m || x.c));
+    var t = XB.titleParts(x);
+    var sub = XB.timeOf(x.t) + ' | ' + t.secondary;
     return '<div class="day-item">' +
       '<span class="cat-icon">' + XB.catIcon(x.c) + '</span>' +
-      '<div class="info"><span class="nm">' + XB.esc(goods) + '</span><span class="sub">' + XB.esc(sub) + '</span></div>' +
+      '<div class="info"><span class="nm">' + XB.esc(t.primary) + '</span><span class="sub">' + XB.esc(sub) + '</span></div>' +
       '<span class="amt ' + (x.y === 1 ? 'inc' : 'exp') + '">' + (x.y === 1 ? '+' : '−') + XB.money(x.a) + '</span>' +
       '</div>';
   }
