@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#ffffff">
-<title>账单明细 · 我的账单</title>
+<title>我的账单</title>
 <link rel="icon" href="img/favicon-invoice.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=15">
+<link rel="stylesheet" href="expense.css?v=16">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -73,7 +73,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="analysis.html">查看账单分析 →</a></div>
 </footer>
 
-<script src="shared.js?v=15"></script>
+<script src="shared.js?v=16"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, search: '', cat: '' };
