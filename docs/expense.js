@@ -283,7 +283,7 @@
         esc(name) + ': ¥' + i18n2(v) + ' (' + (frac * 100).toFixed(1) + '%)</title></path>';
       ang = a1;
     });
-    s += '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-size="14" font-weight="300" letter-spacing="-.6" fill="' + cssv('--ink') + '">¥' + (A.expTotal / 10000).toFixed(1) + '万</text>';
+    s += '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-size="15" font-weight="600" letter-spacing="0" fill="' + cssv('--ink') + '">¥' + (A.expTotal / 10000).toFixed(1) + '万</text>';
     s += '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" class="st-text">总支出</text>';
     cats.forEach(function (name, i) {
       var ly = 26 + i * 24;
