@@ -91,16 +91,108 @@
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[c] || ICONS.other) + '</svg>';
   }
 
-  /* ---------- 数据加载 ---------- */
+  /* ---------- 数据加载 ----------
+     线上实测：bills.json 678 KB（gzip 95 KB），在这个网络（TTFB 1.4–5.2s、
+     实测速度仅 3–9 KB/s）下要 10–30 秒，是全站最大的卡点。
+
+     三招：
+     1) 精简数据文件 bills.min.json —— 字典化 + 数组化，gzip 后 95 KB → 73 KB
+     2) Cache Storage 持久化 —— stale-while-revalidate：先用本地缓存秒开，
+        同时后台静默拉新版本；只有首次访问才需要等网络
+     3) 三页 <head> 里用内联脚本提前发起 fetch，让下载与页面其余部分并行 */
+  var DATA_URL = 'data/bills.min.json?v=1';
+  var DATA_FALLBACK = 'data/bills.json';
+  var CACHE_NAME = 'xb-bills-v1';
+
+  /* 精简格式 → 站点内部用的对象数组 */
+  function expandMin(min) {
+    var t0 = min.t0, ms = {};
+    (min.ms || []).forEach(function (e) { ms[e[0]] = e[1]; });
+    var cats = min.cats, mer = min.merchants, notes = min.notes, prods = min.products;
+    return (min.items || []).map(function (r, i) {
+      return {
+        t: r[0] * 1000 + t0 + (ms[i] || 0),
+        a: r[1] / 100,
+        c: cats[r[2]], m: mer[r[3]], r: notes[r[4]],
+        y: r[5], p: prods[r[6]]
+      };
+    });
+  }
+
+  function sortItems(items) {
+    items.sort(function (a, b) { return b.t - a.t; });
+    return items;
+  }
+
+  function putCache(min) {
+    try {
+      if (typeof caches === 'undefined') return;
+      caches.open(CACHE_NAME).then(function (c) {
+        return c.put(DATA_URL, new Response(JSON.stringify(min), { headers: { 'Content-Type': 'application/json' } }));
+      })['catch'](function () {});
+    } catch (e) {}
+  }
+
+  /* 加载指示：数据到达前在视口顶部显示一条细进度条。
+     不用整块骨架屏——页面里的「—」占位已经承担了骨架职责，
+     插整块占位反而会把它顶到 hero 上面、挤乱布局。 */
+  function bootSkeleton() {
+    var b = document.createElement('div');
+    b.className = 'boot';
+    b.setAttribute('role', 'status');
+    b.setAttribute('aria-label', '账单数据加载中');
+    b.innerHTML = '<i></i>';
+    document.body.appendChild(b);
+    return b;
+  }
+
   function load(cb) {
-    fetch('data/bills.json').then(function (r) { return r.json(); }).then(function (data) {
-      var items = data.items || [];
-      items.sort(function (a, b) { return b.t - a.t; });
+    var done = false;
+    var boot = bootSkeleton();
+    function finish(items) {
+      if (done) return;
+      done = true;
+      if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
       cb(items);
-    }).catch(function () { cb(null); });
+    }
+    function fromNetwork() {
+      var p = (typeof window !== 'undefined' && window.__XB_DATA_PROMISE) || null;
+      if (!p) p = fetch(DATA_URL);
+      p.then(function (r) {
+        /* <head> 预取脚本 resolve 出的是已解析的 JSON 对象；
+           而 load() 自己发起的 fetch resolve 出的是 Response。两种都要接住。 */
+        return (r && typeof r.json === 'function') ? r.json() : r;
+      }).then(function (min) {
+        if (!min || min.v !== 1) throw new Error('bad format');
+        putCache(min);
+        finish(sortItems(expandMin(min)));
+      })['catch'](function () {
+        /* 精简版不可用（老缓存/格式变更）→ 回退原版数据，功能不中断 */
+        if (done) return;   /* 已经用缓存渲染过了，别再白拉 678 KB 全量 */
+        fetch(DATA_FALLBACK).then(function (r) { return r.json(); }).then(function (d) {
+          finish(sortItems((d && d.items) || []));
+        })['catch'](function () { finish(null); });
+      });
+    }
+    try {
+      if (typeof caches !== 'undefined') {
+        caches.open(CACHE_NAME).then(function (c) { return c.match(DATA_URL); }).then(function (res) {
+          if (!res || !res.ok) { fromNetwork(); return; }
+          res.json().then(function (min) {
+            if (!min || min.v !== 1) { fromNetwork(); return; }
+            finish(sortItems(expandMin(min)));   /* 缓存秒开 */
+            fromNetwork();                        /* 后台静默更新 */
+          })['catch'](function () { fromNetwork(); });
+        })['catch'](function () { fromNetwork(); });
+        return;
+      }
+    } catch (e) {}
+    fromNetwork();
   }
   function loadError(msg) {
     msg = msg || '请用 http(s) 打开页面（file:// 下 fetch 会被拦截）';
+    var boot = document.querySelector('.boot');
+    if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
     document.body.insertAdjacentHTML('beforeend',
       '<div style="padding:60px 20px;text-align:center;color:var(--mute)">' + esc(msg) + '</div>');
   }

@@ -166,6 +166,23 @@ button { cursor: pointer; }
 /* ---------- Page container ---------- */
 .page { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
 
+/* ---------- 加载指示：视口顶部的细进度条 ---------- */
+.boot {
+  position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 999;
+  background: var(--accent-wash);
+  pointer-events: none; overflow: hidden;
+}
+.boot i {
+  display: block; height: 100%; width: 34%;
+  background: var(--accent);
+  animation: boot-sweep 1.1s var(--ease) infinite;
+}
+@keyframes boot-sweep {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(390%); }
+}
+@media (prefers-reduced-motion: reduce) { .boot i { animation: none; width: 100%; } }
+
 /* ---------- Hero：Stripe mesh + Apple 大留白 ---------- */
 .hero-band {
   position: relative;

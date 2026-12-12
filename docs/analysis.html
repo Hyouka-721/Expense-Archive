@@ -9,7 +9,11 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=13">
+<link rel="stylesheet" href="expense.css?v=14">
+<!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
+     （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
+     这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
+<script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
@@ -72,7 +76,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="expense.html">查看账单明细 →</a></div>
 </footer>
 
-<script src="shared.js?v=13"></script>
+<script src="shared.js?v=14"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, openCat: null, hoverCat: null };
@@ -241,12 +245,7 @@
         XB.esc(c.name) + ' ¥' + XB.i18n2(c.v.amount) + ' (' + (frac*100).toFixed(1) + '%)</title></path>';
       ang = a1;
     });
-    if (cats[0]) {
-      var f = cats[0].v.amount / total;
-      var mid = -Math.PI / 2 + f * Math.PI;
-      s += '<text x="' + (cx + (r-rw/2) * Math.cos(mid)).toFixed(1) + '" y="' + (cy + (r-rw/2) * Math.sin(mid)).toFixed(1) +
-        '" text-anchor="middle" font-size="11" fill="#fff">' + XB.esc(cats[0].name) + ' ' + (f*100).toFixed(0) + '%</text>';
-    }
+    /* 环带上不印文字注释：信息在右侧列表首行已完整给出，留白更干净 */
     return s + '</svg>';
   }
 

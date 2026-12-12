@@ -9,7 +9,11 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=13">
+<link rel="stylesheet" href="expense.css?v=14">
+<!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
+     （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
+     这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
+<script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
@@ -65,7 +69,7 @@
   </div>
 </footer>
 
-<script src="shared.js?v=13"></script>
+<script src="shared.js?v=14"></script>
 <script>
 (function () {
   var items;
