@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=11">
+<link rel="stylesheet" href="expense.css?v=12">
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
@@ -35,9 +35,9 @@
       <button type="button" data-period="year" aria-pressed="false">年</button>
     </div>
     <div class="month-nav">
-      <button type="button" id="prev-month" aria-label="上一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button type="button" id="prev-month" aria-label="上一个周期"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
       <span class="cur" id="cur-period">—</span>
-      <button type="button" id="next-month" aria-label="下一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" id="next-month" aria-label="下一个周期"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
   </div>
 
@@ -48,17 +48,17 @@
 
   <!-- 每日支出趋势 -->
   <div class="chart-card">
-    <h3>每日支出趋势</h3>
+    <h3 id="trend-title">每日支出趋势</h3>
     <div class="stat-pair">
-      <div><div class="sp-v num" id="stat-avg">—</div><div class="sp-l">日均</div></div>
-      <div><div class="sp-v num" id="stat-max">—</div><div class="sp-l">单日最高</div></div>
+      <div><div class="sp-v num" id="stat-avg">—</div><div class="sp-l" id="stat-avg-l">日均</div></div>
+      <div><div class="sp-v num" id="stat-max">—</div><div class="sp-l" id="stat-max-l">单日最高</div></div>
     </div>
     <div id="trend-chart"></div>
   </div>
 
   <!-- 支出结构 -->
   <div class="chart-card">
-    <h3>支出结构</h3>
+    <h3 id="struct-title">支出结构</h3>
     <div class="donut-wrap">
       <div id="donut-chart"></div>
       <div class="structure-list" id="structure-list"></div>
@@ -71,112 +71,150 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="expense.html">查看账单明细 →</a></div>
 </footer>
 
-<script src="shared.js?v=11"></script>
+<script src="shared.js?v=12"></script>
 <script>
 (function () {
-  var items, state = { kind: 'exp', offset: 0 };
+  var items, state = { kind: 'exp', period: 'month', offset: 0, openCat: null, hoverCat: null };
+  var listEl = document.getElementById('structure-list');
+  var donutEl = document.getElementById('donut-chart');
   XB.initTheme(render);
   XB.load(function (data) {
     if (!data) { XB.loadError(); return; }
     items = data; render();
   });
 
-  function anchor() { return XB.groupByMonth(items, 'all').order[0]; }
-
-  function current() {
-    var gm = XB.groupByMonth(items, state.kind);
-    var idx = gm.order.indexOf(anchor());
-    var key = gm.order[idx + state.offset] || gm.order[0];
-    return { key: key, list: (gm.map[key] || []).slice() };
-  }
-
   function render() {
     if (!items) return;
-    var res = current(), list = res.list;
-    var total = XB.sum(list);
+    var v = XB.periodView(items, state.kind, state.period, state.offset);
+    var list = v.list, total = XB.sum(list);
+    var kindCn = state.kind === 'inc' ? '收入' : '支出';
+    var sign = state.kind === 'inc' ? '+' : '−';
+
     document.getElementById('period-total').textContent = XB.money(total);
     document.getElementById('period-count').textContent = XB.i18n(list.length);
-    document.getElementById('cur-period').textContent = Number(res.key.slice(0,4)) + ' 年 ' + Number(res.key.slice(5,7)) + ' 月';
-    document.getElementById('next-month').style.opacity = state.offset >= 0 ? '.4' : '1';
+    document.getElementById('cur-period').textContent = v.label;
+    document.getElementById('trend-title').textContent = (v.unit === 'month' ? '每月' : '每日') + kindCn + '趋势';
+    document.getElementById('struct-title').textContent = kindCn + '结构';
+    var nextBtn = document.getElementById('next-month');
+    nextBtn.disabled = state.offset >= 0;
+    nextBtn.style.opacity = state.offset >= 0 ? '.4' : '1';
 
-    /* 每日 */
-    var dt0 = XB.d(list[0].t);
-    var daysInMonth = new Date(dt0.getUTCFullYear(), dt0.getUTCMonth() + 1, 0).getUTCDate();
-    var vals = new Array(daysInMonth).fill(0);
-    list.forEach(function (x) { vals[XB.d(x.t).getUTCDate() - 1] += x.a; });
-    var avg = total / daysInMonth, mx = Math.max.apply(null, vals);
-    document.getElementById('stat-avg').textContent = XB.money(avg);
-    document.getElementById('stat-max').textContent = XB.money(mx);
-    document.getElementById('trend-chart').innerHTML = trendChart(vals, res.key);
+    /* 趋势 */
+    document.getElementById('stat-avg').textContent = XB.money(total / v.n);
+    document.getElementById('stat-max').textContent = XB.money(Math.max.apply(null, v.vals));
+    document.getElementById('stat-avg-l').textContent = v.unit === 'month' ? '月均' : '日均';
+    document.getElementById('stat-max-l').textContent = v.unit === 'month' ? '单月最高' : '单日最高';
+    document.getElementById('trend-chart').innerHTML = trendChart(v);
 
     /* 分类 */
     var byCat = {};
     list.forEach(function (x) {
       var c = XB.catCn(x.c);
-      if (!byCat[c]) byCat[c] = { amount: 0, count: 0, key: x.c };
-      byCat[c].amount += x.a; byCat[c].count++;
+      if (!byCat[c]) byCat[c] = { amount: 0, count: 0, key: x.c, items: [] };
+      byCat[c].amount += x.a; byCat[c].count++; byCat[c].items.push(x);
     });
     var cats = Object.keys(byCat).map(function (c) { return { name: c, v: byCat[c] }; })
       .sort(function (a, b) { return b.v.amount - a.v.amount; });
-    document.getElementById('donut-chart').innerHTML = donut(cats, total);
-    document.getElementById('structure-list').innerHTML = cats.map(function (c, i) {
-      return '<div class="st-row">' +
-        '<span class="st-ico">' + XB.catIcon(c.v.key) + '</span>' +
-        '<span class="st-name">' + XB.esc(c.name) + '</span>' +
-        '<span class="st-bar"><i style="--dot-c:' + pal()[i % 10] + ';width:' + (c.v.amount / total * 100).toFixed(1) + '%"></i></span>' +
-        '<span class="st-amt">−¥' + XB.i18n2(c.v.amount) + ' <small>' + (c.v.amount / total * 100).toFixed(0) + '%</small></span>' +
-        '</div>';
-    }).join('');
+    var p = pal();
+    donutEl.innerHTML = donut(cats, total);
+    listEl.innerHTML = cats.map(function (c, i) {
+      var pct = total ? c.v.amount / total * 100 : 0;
+      var open = state.openCat === c.name;
+      return '<div class="st-item">' +
+        '<button type="button" class="st-row' + (open ? ' is-open' : '') + '" data-cat="' + XB.esc(c.name) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+          '<span class="st-ico">' + XB.catIcon(c.v.key) + '</span>' +
+          '<span class="st-name">' + XB.esc(c.name) +
+            '<svg class="st-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
+          '</span>' +
+          '<span class="st-bar"><i style="--dot-c:' + p[i % p.length] + ';width:' + pct.toFixed(1) + '%"></i></span>' +
+          '<span class="st-amt">' + sign + '¥' + XB.i18n2(c.v.amount) + ' <small>' + pctLabel(pct) + '</small></span>' +
+        '</button>' +
+        (open ? '<div class="st-detail">' + catDetail(c.v, sign) + '</div>' : '') +
+      '</div>';
+    }).join('') || '<div class="st-empty">这个周期没有记账</div>';
+
+    setHover(state.hoverCat);
 
     var ts = items.map(function (x) { return x.t; });
     document.getElementById('foot-range').textContent = XB.ymd(Math.min.apply(null, ts)) + ' — ' + XB.ymd(Math.max.apply(null, ts));
   }
 
-  function pal() {
-    return document.documentElement.dataset.theme === 'cinema'
-      ? ['#8b7cff','#a99dff','#ff6b9d','#f96bee','#f0c878','#cbd5e1','#6d5ce0','#665efd','#f5e9d4','#94a3b8']
-      : ['#533afd','#665efd','#ea2261','#f96bee','#9b6829','#1c1e54','#4434d4','#b9b9f9','#f5e9d4','#64748d'];
+  /* 百分比：不足 0.5% 显示 <1%，别显示成 0% */
+  function pctLabel(p) {
+    if (p > 0 && p < 0.5) return '<1%';
+    return p.toFixed(0) + '%';
   }
 
-  function trendChart(vals, key) {
-    var W = 720, H = 260, left = 48, top = 14, pw = W - left - 16, ph = H - top - 42;
+  /* 展开的明细：该类别在本周期的全部账单 */
+  function catDetail(c, sign) {
+    var rows = c.items.slice().sort(function (a, b) { return b.t - a.t; }).map(function (x) {
+      var t = XB.titleParts(x);
+      return '<div class="st-bill">' +
+        '<span class="tm num">' + XB.timeOf(x.t) + '</span>' +
+        '<div class="info"><span class="nm">' + XB.esc(t.primary) + '</span>' +
+        '<span class="sub">' + XB.esc(t.secondary) + '</span></div>' +
+        '<span class="amt ' + (x.y === 1 ? 'inc' : '') + '">' + (x.y === 1 ? '+' : '−') + XB.money(x.a) + '</span>' +
+      '</div>';
+    }).join('');
+    return '<div class="st-bill-head">' + c.count + ' 笔 · 小计 ' + sign + '¥' + XB.i18n2(c.amount) + '</div>' + rows;
+  }
+
+  /* 配色：色相彼此拉开，浅色 / 深色各一套。
+     顺序按「相邻即异色」排 —— 最大块用品牌靛蓝，紧跟的次块换成珊瑚橙等高对比色，
+     避免出现「91% 和 8% 长得一样」的情况。 */
+  function pal() {
+    return document.documentElement.dataset.theme === 'cinema'
+      ? ['#8b7cff', '#ff8a5c', '#3ec9b5', '#f26fb5', '#6aa6ff', '#f0b429',
+         '#b18bfa', '#4ade80', '#fb7185', '#38bdf8', '#c9a06a', '#94a3b8']
+      : ['#4f3ff0', '#ff6a3d', '#0f9b8e', '#e0409a', '#3d7ee8', '#c98a12',
+         '#8a4fe0', '#2f9e4f', '#d94f6e', '#0e8fa8', '#8a6a3f', '#7d879c'];
+  }
+
+  function trendChart(v) {
+    var vals = v.vals, n = v.n, W = 720, H = 260, left = 48, top = 14, pw = W - left - 16, ph = H - top - 42;
     var mx = XB.niceMax(Math.max.apply(null, vals));
     var grid = getComputedStyle(document.documentElement).getPropertyValue('--hairline').trim();
     var acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    function labelAt(i) {
+      if (v.ticks) return v.ticks[i];
+      return (i + 1) + (v.unit === 'month' ? '月' : '日');
+    }
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img">';
     for (var i = 0; i <= 4; i++) {
-      var v = mx * i / 4, y = top + ph - ph * i / 4;
+      var val = mx * i / 4, y = top + ph - ph * i / 4;
       s += '<line x1="' + left + '" y1="' + y.toFixed(1) + '" x2="' + (W - 12) + '" y2="' + y.toFixed(1) + '" stroke="' + grid + '"/>';
-      s += '<text x="' + (left - 7) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" class="c-text">' + (v >= 10000 ? (v/10000).toFixed(1) + '万' : v.toFixed(0)) + '</text>';
+      s += '<text x="' + (left - 7) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" class="c-text">' + (val >= 10000 ? (val/10000).toFixed(1) + '万' : val.toFixed(0)) + '</text>';
     }
-    var slot = pw / vals.length, bw = Math.max(2, slot * 0.62);
+    var slot = pw / n, bw = Math.max(2, slot * 0.62);
     var peak = vals.indexOf(Math.max.apply(null, vals));
-    vals.forEach(function (v, i) {
-      var h = ph * v / mx, x = left + slot * i + (slot - bw) / 2;
-      var col = i === peak ? acc : acc;
+    vals.forEach(function (val, i) {
+      var h = ph * val / mx, x = left + slot * i + (slot - bw) / 2;
       s += '<rect x="' + x.toFixed(1) + '" y="' + (top + ph - h).toFixed(1) + '" width="' + bw.toFixed(1) +
-        '" height="' + h.toFixed(1) + '" rx="2" fill="' + col + '" opacity="' + (v > 0 ? '.82' : '.06') + '"><title>' +
-        (i + 1) + '日: ¥' + XB.i18n2(v) + '</title></rect>';
-      if ((i + 1) % 5 === 0 || i === 0)
-        s += '<text x="' + (x + bw/2).toFixed(1) + '" y="' + (top + ph + 18) + '" text-anchor="middle" class="c-text">' + (i + 1) + '</text>';
+        '" height="' + h.toFixed(1) + '" rx="2" fill="' + acc + '" opacity="' + (val > 0 ? '.82' : '.06') + '"><title>' +
+        labelAt(i) + ': ¥' + XB.i18n2(val) + '</title></rect>';
+      var every = n > 12 ? 5 : 1;
+      if (i % every === 0)
+        s += '<text x="' + (x + bw/2).toFixed(1) + '" y="' + (top + ph + 18).toFixed(1) + '" text-anchor="middle" class="c-text">' + labelAt(i) + '</text>';
     });
     /* 峰值标注 */
     if (peak >= 0 && vals[peak] > 0) {
       var px = left + slot * peak + slot / 2, py = top + ph - ph * vals[peak] / mx;
       var tx = Math.min(Math.max(px, left + 60), W - 60);
       s += '<line x1="' + px.toFixed(1) + '" y1="' + (py + 4).toFixed(1) + '" x2="' + tx.toFixed(1) + '" y2="' + (py - 22).toFixed(1) + '" stroke="' + acc + '" stroke-dasharray="3 3" opacity=".6"/>';
-      s += '<rect x="' + (tx - 54) + '" y="' + (py - 42).toFixed(1) + '" width="108" height="20" rx="4" fill="' + acc + '"/>';
+      s += '<rect x="' + (tx - 54).toFixed(1) + '" y="' + (py - 42).toFixed(1) + '" width="108" height="20" rx="4" fill="' + acc + '"/>';
       s += '<text x="' + tx.toFixed(1) + '" y="' + (py - 28).toFixed(1) + '" text-anchor="middle" font-size="11" fill="#fff" font-family="inherit">' +
-        (peak + 1) + '日 ¥' + XB.i18n2(vals[peak]) + '</text>';
+        labelAt(peak) + ' ¥' + XB.i18n2(vals[peak]) + '</text>';
     }
     return s + '</svg>';
   }
 
   function donut(cats, total) {
     var W = 320, H = 300, cx = 160, cy = 146, r = 104, rw = 44;
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img">', ang = -Math.PI / 2, p = pal();
+    var canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="group" aria-label="分类占比饼图">',
+        ang = -Math.PI / 2, p = pal();
     cats.forEach(function (c, i) {
-      var frac = c.v.amount / total, sw = frac * 2 * Math.PI;
+      var frac = total ? c.v.amount / total : 0, sw = frac * 2 * Math.PI;
       var a0 = ang, a1 = ang + sw, lg = sw > Math.PI ? 1 : 0, col = p[i % p.length];
       var x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
       var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
@@ -185,7 +223,9 @@
       var d = 'M ' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + lg + ' 1 ' +
         x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L ' + xi0.toFixed(1) + ' ' + yi0.toFixed(1) +
         ' A ' + (r-rw) + ' ' + (r-rw) + ' 0 ' + lg + ' 0 ' + xi1.toFixed(1) + ' ' + yi1.toFixed(1) + ' Z';
-      s += '<path d="' + d + '" fill="' + col + '" stroke="' + getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() + '" stroke-width="2"><title>' +
+      s += '<path class="w-slice" data-cat="' + XB.esc(c.name) + '" role="button" tabindex="0" ' +
+        'aria-label="' + XB.esc(c.name) + ' ' + (frac*100).toFixed(1) + '%" d="' + d + '" fill="' + col + '" ' +
+        'stroke="' + canvas + '" stroke-width="2"><title>' +
         XB.esc(c.name) + ' ¥' + XB.i18n2(c.v.amount) + ' (' + (frac*100).toFixed(1) + '%)</title></path>';
       ang = a1;
     });
@@ -198,19 +238,67 @@
     return s + '</svg>';
   }
 
-  /* 交互 */
+  /* ---------- 交互 ---------- */
+  function toggleCat(name) {
+    if (!name) return;
+    state.openCat = (state.openCat === name) ? null : name;
+    render();
+    /* 展开后把该行滚进可视区 */
+    var rows = listEl.querySelectorAll('.st-row');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute('data-cat') === name) {
+        var r = rows[i].getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) rows[i].scrollIntoView({ block: 'nearest' });
+        break;
+      }
+    }
+  }
+
+  function setHover(name) {
+    state.hoverCat = name;
+    donutEl.querySelectorAll('path[data-cat]').forEach(function (p) {
+      var hit = name && p.getAttribute('data-cat') === name;
+      p.classList.toggle('is-dim', !!name && !hit);
+      p.classList.toggle('is-hl', !!hit);
+    });
+    listEl.querySelectorAll('.st-row').forEach(function (r) {
+      r.classList.toggle('is-hl', !!name && r.getAttribute('data-cat') === name);
+    });
+  }
+
+  listEl.addEventListener('click', function (e) {
+    var row = e.target.closest('.st-row');
+    if (row) toggleCat(row.getAttribute('data-cat'));
+  });
+  donutEl.addEventListener('click', function (e) {
+    var p = e.target.closest('path[data-cat]');
+    if (p) toggleCat(p.getAttribute('data-cat'));
+  });
+  donutEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var p = e.target.closest('path[data-cat]');
+    if (p) { e.preventDefault(); toggleCat(p.getAttribute('data-cat')); }
+  });
+  [listEl, donutEl].forEach(function (el) {
+    el.addEventListener('mouseover', function (e) {
+      var t = e.target.closest('[data-cat]');
+      setHover(t ? t.getAttribute('data-cat') : null);
+    });
+    el.addEventListener('mouseleave', function () { setHover(null); });
+  });
+
   document.querySelectorAll('.income-tabs button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.income-tabs button').forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed','false'); });
       b.classList.add('is-on'); b.setAttribute('aria-pressed','true');
-      state.kind = b.dataset.kind; render();
+      state.kind = b.dataset.kind; state.openCat = null; render();
     });
   });
   document.querySelectorAll('.seg.period button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.seg.period button').forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed','false'); });
       b.classList.add('is-on'); b.setAttribute('aria-pressed','true');
-      render();
+      state.period = b.dataset.period; state.offset = 0; state.openCat = null; render();
     });
   });
   document.getElementById('prev-month').addEventListener('click', function () { state.offset--; render(); });

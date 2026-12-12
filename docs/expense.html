@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=11">
+<link rel="stylesheet" href="expense.css?v=12">
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
@@ -68,7 +68,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="analysis.html">查看账单分析 →</a></div>
 </footer>
 
-<script src="shared.js?v=11"></script>
+<script src="shared.js?v=12"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, search: '', cat: '' };
@@ -87,18 +87,16 @@
     });
   }
 
-  /* 当前锚点：数据最新月份 */
+/* 当前锚点：数据最新月份 */
   function anchor() {
     var gm = XB.groupByMonth(items, 'all');
     return gm.order[0];
   }
 
+  /* 当前周期：周 / 月 / 年，offset 前后翻（锚点 = 有数据的周期） */
   function currentItems() {
-    var gm = XB.groupByMonth(items, state.kind);
-    var order = gm.order;
-    var idx = order.indexOf(anchor());
-    var target = order[idx + state.offset] || order[0];
-    var list = (gm.map[target] || []).slice();
+    var v = XB.periodView(items, state.kind, state.period, state.offset);
+    var list = v.list.slice();
     if (state.search) {
       var q = state.search.toLowerCase();
       list = list.filter(function (x) {
@@ -106,7 +104,7 @@
       });
     }
     if (state.cat) list = list.filter(function (x) { return XB.catCn(x.c) === state.cat; });
-    return { items: list, key: target };
+    return { items: list, key: v.key, label: v.label };
   }
 
   function render() {
@@ -115,9 +113,7 @@
     var total = XB.sum(res.items);
     document.getElementById('period-total').textContent = XB.money(total);
     document.getElementById('period-count').textContent = XB.i18n(res.items.length);
-    var dt = XB.d(items[0].t);
-    var yr = Number(res.key.slice(0, 4)), mo = Number(res.key.slice(5, 7));
-    document.getElementById('cur-period').textContent = yr + ' 年 ' + mo + ' 月';
+    document.getElementById('cur-period').textContent = res.label;
     document.getElementById('prev-month').disabled = false;
     document.getElementById('next-month').disabled = state.offset >= 0;
     document.getElementById('next-month').style.opacity = state.offset >= 0 ? '.4' : '1';
@@ -158,7 +154,7 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('.seg.period button').forEach(function (x) { x.classList.remove('is-on'); x.setAttribute('aria-pressed','false'); });
       b.classList.add('is-on'); b.setAttribute('aria-pressed','true');
-      state.period = b.dataset.period; render();
+      state.period = b.dataset.period; state.offset = 0; render();
     });
   });
   document.getElementById('prev-month').addEventListener('click', function () { state.offset--; render(); });

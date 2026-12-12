@@ -788,19 +788,33 @@ button { cursor: pointer; }
 .c-text { font-size: 11px; fill: var(--mute); font-family: inherit; font-variant-numeric: tabular-nums; }
 
 .structure-list { margin-top: 18px; display: flex; flex-direction: column; gap: 2px; }
+.st-item { border-bottom: 1px solid var(--hairline); }
+.st-item:last-child { border-bottom: 0; }
 .st-row {
+  appearance: none; border: 0; background: none; font: inherit; color: inherit;
+  text-align: left; width: 100%; cursor: pointer;
   display: grid; grid-template-columns: 30px minmax(0,1fr) 120px 100px;
   align-items: center; gap: 14px;
   padding: 11px 8px;
-  border-bottom: 1px solid var(--hairline);
+  transition: background var(--t) var(--ease);
 }
-.st-row:last-child { border-bottom: 0; }
+.st-row:hover { background: var(--canvas-soft); }
+.st-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+.st-row.is-hl, .st-row.is-open { background: var(--canvas-soft); }
 .st-row .st-ico {
   width: 28px; height: 28px; display: grid; place-items: center;
   border-radius: 8px; background: var(--canvas-soft); color: var(--accent);
 }
 .st-row .st-ico svg { width: 16px; height: 16px; }
-.st-row .st-name { font-size: 13px; color: var(--ink); }
+.st-row .st-name { font-size: 13px; color: var(--ink); display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* 注意：.chart-card svg { width: 100% } 的优先级是 (0,1,1)，
+   会压过单纯的 .st-caret（0,1,0）把小图标拉成巨箭 —— 这里用两级类名压回去。 */
+.st-row .st-caret {
+  width: 11px; height: 11px; flex: 0 0 auto; opacity: .3;
+  transition: transform var(--t) var(--ease), opacity var(--t) var(--ease);
+}
+.st-row:hover .st-caret { opacity: .6; }
+.st-row[aria-expanded="true"] .st-caret { transform: rotate(90deg); opacity: .75; }
 .st-row .st-bar { height: 5px; border-radius: 3px; background: var(--canvas-soft); overflow: visible; }
 .st-row .st-bar i { display: block; height: 100%; min-width: 10px; border-radius: 3px; background: var(--dot-c, var(--accent)); opacity: .9; }
 .st-row .st-amt {
@@ -808,6 +822,31 @@ button { cursor: pointer; }
   font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
 }
 .st-row .st-amt small { color: var(--mute); font-weight: 400; }
+.st-empty { padding: 30px 0; text-align: center; color: var(--mute); font-size: 13px; }
+
+/* 展开的分类明细：该类别在本周期的全部账单 */
+.st-detail { padding: 0 8px 12px 38px; }
+.st-bill-head { font-size: 11px; color: var(--faint); padding: 4px 0 7px; }
+.st-bill {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center; gap: 10px;
+  padding: 7px 0; border-top: 1px solid var(--hairline);
+}
+.st-bill .tm { font-size: 11px; color: var(--faint); }
+.st-bill .info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-bill .nm { font-size: 13px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-bill .sub { font-size: 11px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-bill .amt {
+  font-size: 13px; font-weight: 500; color: var(--ink);
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; white-space: nowrap;
+}
+.st-bill .amt.inc { color: var(--income); }
+
+/* 饼图扇区：与右侧类别行联动高亮 */
+#donut-chart .w-slice { cursor: pointer; transition: opacity var(--t) var(--ease); }
+#donut-chart .w-slice.is-dim { opacity: .26; }
+#donut-chart .w-slice.is-hl { opacity: 1; }
+#donut-chart .w-slice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .donut-wrap { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 28px; align-items: center; }
 @media (max-width: 760px) { .donut-wrap { grid-template-columns: 1fr; } }
@@ -839,6 +878,8 @@ button { cursor: pointer; }
   .home-day-head .sums { font-size: 11px; }
   .st-row { grid-template-columns: 28px minmax(0,1fr) 88px; }
   .st-row .st-bar { display: none; }
+  .st-detail { padding: 0 4px 12px 30px; }
+  .st-bill { grid-template-columns: 36px minmax(0,1fr) auto; }
   .stat-pair { gap: 24px; }
   .chart-card { padding: 18px; }
 }

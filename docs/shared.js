@@ -147,6 +147,69 @@
     return { primary: primary, secondary: rest.join(' · ') };
   }
 
+  /* ---------- 周期窗口：周 / 月 / 年 ----------
+     锚点序列 = 「有数据的周期」，倒序；offset 0 = 最新，-1 = 上一周期。
+     周为周一起算（中国无夏令时，按 86400000ms 切天是精确的）。 */
+  function weekStart(ms) {
+    var x = d(ms), dow = (x.getUTCDay() + 6) % 7;          /* 0 = 周一 */
+    return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate() - dow) - TZ;
+  }
+  function periodKeys(items, period) {
+    var seen = {}, out = [];
+    items.forEach(function (x) {
+      var k = period === 'week' ? 'w' + weekStart(x.t)
+        : period === 'year' ? 'y' + d(x.t).getUTCFullYear()
+        : 'm' + ymKey(x.t);
+      if (!seen[k]) { seen[k] = 1; out.push(k); }
+    });
+    return out.sort().reverse();
+  }
+  /* 返回 { key, label, unit, ticks, n, list, vals }
+     unit = 'day'（桶是天）/ 'month'（桶是月，年视图用）
+     vals = 每个桶的金额，ticks = 桶标签（null 表示用序号） */
+  function periodView(items, kind, period, offset) {
+    period = period || 'month';
+    var keys = periodKeys(items, period);
+    /* keys 是倒序（[0] = 最新），往回翻 n 期 = 下标 n */
+    var idx = Math.min(keys.length - 1, Math.max(0, -(offset || 0)));
+    var key = keys.length ? keys[idx] : '';
+    var start = 0, end = 0, label = '—', unit = 'day', ticks = null, n = 0, x;
+    if (period === 'week') {
+      start = Number(key.slice(1));
+      end = start + 7 * 86400000;
+      x = d(start); var x2 = d(end - 86400000);
+      label = (x.getUTCMonth() + 1) + '月' + x.getUTCDate() + '日 — ' +
+              (x2.getUTCMonth() + 1) + '月' + x2.getUTCDate() + '日';
+      unit = 'day'; n = 7;
+      ticks = ['一', '二', '三', '四', '五', '六', '日'];
+    } else if (period === 'year') {
+      var y = Number(key.slice(1));
+      start = Date.UTC(y, 0, 1) - TZ;
+      end = Date.UTC(y + 1, 0, 1) - TZ;
+      label = y + ' 年';
+      unit = 'month'; n = 12;
+    } else {
+      var yy = Number(key.slice(1, 5)), mm = Number(key.slice(6, 8));
+      start = Date.UTC(yy, mm - 1, 1) - TZ;
+      end = Date.UTC(yy, mm, 1) - TZ;
+      x = d(start);
+      label = yy + ' 年 ' + (x.getUTCMonth() + 1) + ' 月';
+      unit = 'day';
+      n = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    }
+    var list = items.filter(function (it) {
+      if (kind === 'exp' && it.y !== 0) return false;
+      if (kind === 'inc' && it.y !== 1) return false;
+      return it.t >= start && it.t < end;
+    });
+    var vals = new Array(n).fill(0);
+    list.forEach(function (it) {
+      var b = unit === 'month' ? d(it.t).getUTCMonth() : Math.floor((it.t - start) / 86400000);
+      if (b >= 0 && b < n) vals[b] += it.a;
+    });
+    return { key: key, label: label, unit: unit, ticks: ticks, n: n, list: list, vals: vals, start: start, end: end };
+  }
+
   /* ---------- 聚合 ---------- */
   function groupByMonth(items, kind) {
     var map = {}, order = [];
@@ -178,6 +241,6 @@
     i18n: i18n, i18n2: i18n2, money: money, money0: money0, esc: esc, niceMax: niceMax,
     CAT_CN: CAT_CN, catCn: catCn, catIcon: catIcon, load: load, loadError: loadError,
     initTheme: initTheme, groupByMonth: groupByMonth, sum: sum, groupByDay: groupByDay,
-    titleParts: titleParts
+    titleParts: titleParts, periodKeys: periodKeys, periodView: periodView
   };
 })(window);
