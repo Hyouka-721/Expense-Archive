@@ -118,7 +118,7 @@
       if (state.cat && catCn(x.c) !== state.cat) return false;
       if (state.year && String(yearOf(x.t)) !== state.year) return false;
       if (q) {
-        var hay = ((x.m || '') + ' ' + (x.r || '') + ' ' + (x.p || '') + ' ' + catCn(x.c)).toLowerCase();
+        var hay = ((x.p || '') + ' ' + (x.r || '') + ' ' + (x.m || '') + ' ' + catCn(x.c)).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -182,11 +182,20 @@
     var html = groups.slice(0, shownMonths).map(function (g) {
       var sum = g.items.reduce(function (s, x) { return s + (x.y === 0 ? x.a : -x.a); }, 0);
       var rows = g.items.map(function (x) {
-        var isInc = x.y === 1, dt = d(x.t), note = x.r || x.p || '';
+        var isInc = x.y === 1, dt = d(x.t);
+        var merchant = x.m || '', goods = x.p || '', note = x.r || '';
+        /* 商品名优先做主标题；备注作为主标题的补充；都没有则用商户兜底 */
+        var primary = goods || note || merchant || '(未记录)';
+        var secondary = '';
+        if (goods) {
+          secondary = note || merchant;           /* 商品名在上 → 副标题放备注，其次商户 */
+        } else if (note && merchant && note !== merchant) {
+          secondary = merchant;                    /* 备注在上 → 副标题放商户 */
+        }
         return '<div class="tx">' +
           '<div class="tx-date"><b>' + pad(dt.getUTCDate()) + '</b><i>周' + WD[dt.getUTCDay()] + '</i></div>' +
-          '<div class="tx-main"><span class="tx-name">' + esc(x.m || '(未记录商户)') + '</span>' +
-          (note ? '<span class="tx-note">' + esc(note) + '</span>' : '') + '</div>' +
+          '<div class="tx-main"><span class="tx-name">' + esc(primary) + '</span>' +
+          (secondary ? '<span class="tx-note">' + esc(secondary) + '</span>' : '') + '</div>' +
           '<span class="tx-cat">' + esc(catCn(x.c)) + '</span>' +
           '<span class="tx-amt ' + (isInc ? 'inc' : 'exp') + '">' + (isInc ? '+' : '−') + i18n2(x.a) + '</span>' +
           '</div>';
