@@ -1,16 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="cinema">
+<html lang="zh-CN" data-theme="cream">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
 <title>Expense Archive</title>
-<link rel="stylesheet" href="expense.css?v=3">
+<link rel="stylesheet" href="expense.css?v=4">
 <script>
 (function(){
   var ids=['cream','cinema'],saved=null;
   try{saved=localStorage.getItem('theme');}catch(e){}
   var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
-  document.documentElement.dataset.theme = ids.indexOf(saved)>=0 ? saved : (sysDark?'cinema':'cream');
+  var t=ids.indexOf(saved)>=0 ? saved : (sysDark?'cinema':'cream');
+  document.documentElement.dataset.theme=t;
+  document.write('<meta name="theme-color" content="'+(t==='cinema'?'#0a1020':'#ffffff')+'">');
 })();
 </script>
 </head>
@@ -18,54 +21,67 @@
 
 <header class="topbar">
   <div class="topbar-in">
-    <a class="tb-back" href="index.html" aria-label="返回主页">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <a class="brand" href="index.html" aria-label="返回主页">
+      <span class="brand-mark">¥</span>
+      <span class="brand-name">Expense Archive</span>
     </a>
-    <h1 class="tb-title" id="tb-title" role="button" tabindex="0">Expense Archive</h1>
-    <div class="tb-actions">
-      <button class="tb-btn" id="btn-stats" type="button" aria-pressed="false">年度报告</button>
-      <button class="tb-btn tb-icon" id="btn-theme" type="button" aria-label="切换主题">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+    <div class="top-actions">
+      <button class="pill ghost" id="btn-stats" type="button" aria-pressed="false">年度报告</button>
+      <button class="icon-btn" id="btn-theme" type="button" aria-label="切换主题">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
       </button>
     </div>
   </div>
 </header>
 
-<div class="wrap">
-  <!-- 概览 -->
-  <section class="hero" id="hero" aria-label="数据概览"></section>
-
-  <!-- 筛选 -->
-  <div class="filters">
-    <div class="seg" role="group" aria-label="收支筛选">
-      <button type="button" class="is-on" data-type="all" aria-pressed="true">全部</button>
-      <button type="button" data-type="exp" aria-pressed="false">支出</button>
-      <button type="button" data-type="inc" aria-pressed="false">收入</button>
-    </div>
-    <input class="f-search" id="f-search" type="search" placeholder="搜索商户 / 备注…" autocomplete="off">
-    <select class="f-sel" id="f-cat"><option value="">全部分类</option></select>
-    <select class="f-sel" id="f-year"><option value="">全部年份</option></select>
-    <div class="seg" role="group" aria-label="排序">
-      <button type="button" class="is-on" data-sort="time" aria-pressed="true">时间</button>
-      <button type="button" data-sort="amount" aria-pressed="false">金额</button>
+<!-- Hero：Stripe mesh + 大留白 -->
+<section class="hero-band">
+  <div class="page">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">Expense Archive · 2018—2026</div>
+        <div class="hero-label">累计支出</div>
+        <div class="hero-number num" id="hero-number">—</div>
+        <div class="hero-sub" id="hero-sub">载入中…</div>
+      </div>
+      <div class="hero-side" id="hero-side"></div>
     </div>
   </div>
+</section>
 
-  <!-- 时间轴列表 -->
-  <section class="list" id="list" aria-label="账单列表"></section>
-
-  <!-- 年度报告 -->
-  <section class="stats" id="stats" hidden aria-label="年度报告"></section>
+<!-- 筛选 -->
+<div class="toolbar">
+  <div class="page">
+    <div class="toolbar-in">
+      <div class="seg" role="group" aria-label="收支筛选">
+        <button type="button" class="is-on" data-type="all" aria-pressed="true">全部</button>
+        <button type="button" data-type="exp" aria-pressed="false">支出</button>
+        <button type="button" data-type="inc" aria-pressed="false">收入</button>
+      </div>
+      <input class="input" id="f-search" type="search" placeholder="搜索商户 / 备注…" autocomplete="off">
+      <select class="select" id="f-cat"><option value="">全部分类</option></select>
+      <select class="select" id="f-year"><option value="">全部年份</option></select>
+      <div class="seg" role="group" aria-label="排序">
+        <button type="button" class="is-on" data-sort="time" aria-pressed="true">时间</button>
+        <button type="button" data-sort="amount" aria-pressed="false">金额</button>
+      </div>
+    </div>
+  </div>
 </div>
 
+<main class="page content">
+  <div class="list" id="list" aria-label="账单列表"></div>
+  <div class="report" id="report" hidden aria-label="年度报告"></div>
+</main>
+
 <footer class="foot">
-  <span id="foot-range">—</span>
-  <span class="sep">·</span>
-  <span id="foot-count">共 — 条</span>
-  <span class="sep">·</span>
-  <a href="index.html">回到主页</a>
+  <div class="foot-in">
+    <span id="foot-range">—</span><span class="sep">·</span>
+    <span id="foot-count">共 — 条</span><span class="sep">·</span>
+    <a href="index.html">回到主页</a>
+  </div>
 </footer>
 
-<script src="expense.js?v=3"></script>
+<script src="expense.js?v=4"></script>
 </body>
 </html>

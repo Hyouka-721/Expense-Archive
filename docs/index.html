@@ -1,104 +1,67 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="cinema">
+<html lang="zh-CN" data-theme="cream">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b0b0e">
+<meta name="theme-color" content="#ffffff">
 <title>Hyouka · Expense Archive</title>
-<link rel="stylesheet" href="expense.css?v=3">
+<link rel="stylesheet" href="expense.css?v=4">
 <script>
 (function(){
   var ids=['cream','cinema'],saved=null;
   try{saved=localStorage.getItem('theme');}catch(e){}
   var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
-  document.documentElement.dataset.theme = ids.indexOf(saved)>=0 ? saved : (sysDark?'cinema':'cream');
+  var t=ids.indexOf(saved)>=0 ? saved : (sysDark?'cinema':'cream');
+  document.documentElement.dataset.theme=t;
 })();
 </script>
 </head>
 <body>
 
 <div class="home">
-  <div class="home-wrap">
+  <div class="home-inner">
+    <div class="home-mark">¥</div>
+    <h1 class="home-name">Hyouka</h1>
+    <p class="home-desc">Expense Archive · 记账档案</p>
 
-    <header class="home-head">
-      <div class="home-ava">¥</div>
-      <div class="home-id">
-        <h1 class="home-name">Hyouka</h1>
-        <p class="home-tag">Expense Archive · 记账档案</p>
-      </div>
-      <button class="home-theme" id="home-theme" type="button" aria-label="切换主题">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
-      </button>
-    </header>
+    <div class="home-hero-lbl">累计支出 · TOTAL SPEND</div>
+    <div class="home-hero-num num" id="home-total">—</div>
+    <div class="home-meta" id="home-range">载入中…</div>
 
-    <section class="home-board" aria-label="数据概览">
-      <div class="hb-main">
-        <div class="hb-lbl">累计支出</div>
-        <div class="hb-val exp" id="hb-exp">—</div>
-        <div class="hb-sub" id="hb-range">载入中…</div>
-      </div>
-      <div class="hb-side">
-        <div class="hb-item"><div class="l">总收入</div><div class="v inc" id="hb-inc">—</div></div>
-        <div class="hb-item"><div class="l">账单条数</div><div class="v" id="hb-cnt">—</div></div>
-        <div class="hb-item"><div class="l">笔均消费</div><div class="v" id="hb-avg">—</div></div>
-      </div>
-    </section>
+    <div class="home-stats">
+      <div class="home-stat"><div class="v num inc" id="home-income">—</div><div class="l">总收入</div></div>
+      <div class="home-stat"><div class="v num" id="home-count">—</div><div class="l">账单条数</div></div>
+      <div class="home-stat"><div class="v num" id="home-avg">—</div><div class="l">笔均消费</div></div>
+    </div>
 
     <a class="home-link" href="expense.html">
-      <span class="hl-ico">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16"/><circle cx="8" cy="13" r="1" fill="currentColor" stroke="none"/><path d="M12 13h5M12 16h4"/></svg>
-      </span>
-      <span class="hl-txt">
-        <b>进入账单</b>
-        <i>时间轴 · 筛选 · 年度报告</i>
-      </span>
-      <span class="hl-arrow">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </span>
+      进入账单
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </a>
-
-    <footer class="home-foot">
-      <span>数据来自 OPPO 小布记忆备份</span>
-      <span class="sep">·</span>
-      <span id="home-year">—</span>
-    </footer>
-
+    <div class="home-foot">数据来自 OPPO 小布记忆本地备份 · <span id="home-year"></span></div>
   </div>
 </div>
 
 <script>
 (function () {
-  var themeBtn = document.getElementById('home-theme');
-  themeBtn.addEventListener('click', function () {
-    var next = document.documentElement.dataset.theme === 'cinema' ? 'cream' : 'cinema';
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('theme', next); } catch (e) {}
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', next === 'cinema' ? '#0b0b0e' : '#fbf7f1');
-  });
   document.getElementById('home-year').textContent = new Date().getFullYear();
-
-  function money0(v) { return '¥' + Math.round(v).toLocaleString('zh-CN'); }
+  function i18n(n) { return Number(n).toLocaleString('zh-CN'); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
-
   fetch('data/bills.json').then(function (r) { return r.json(); }).then(function (d) {
-    var items = d.items || [];
+    var items = d.items || [], TZ = 8 * 3600 * 1000;
     var exp = items.filter(function (x) { return x.y === 0; });
     var inc = items.filter(function (x) { return x.y === 1; });
     var expSum = exp.reduce(function (s, x) { return s + x.a; }, 0);
     var incSum = inc.reduce(function (s, x) { return s + x.a; }, 0);
     var ts = items.map(function (x) { return x.t; });
-    var TZ = 8 * 3600 * 1000;
     function fmt(ms) { var t = new Date(ms + TZ); return t.getUTCFullYear() + '.' + pad(t.getUTCMonth() + 1); }
-    document.getElementById('hb-exp').textContent = money0(expSum);
-    document.getElementById('hb-inc').textContent = money0(incSum);
-    document.getElementById('hb-cnt').textContent = items.length.toLocaleString();
-    document.getElementById('hb-avg').textContent = '¥' + (expSum / Math.max(exp.length, 1)).toFixed(2);
-    document.getElementById('hb-range').textContent =
-      fmt(Math.min.apply(null, ts)) + ' — ' + fmt(Math.max.apply(null, ts)) + '　' + exp.length.toLocaleString() + ' 笔支出';
-  }).catch(function () {
-    document.getElementById('hb-range').textContent = '数据载入失败';
-  });
+    document.getElementById('home-total').textContent = '¥' + i18n(Math.round(expSum));
+    document.getElementById('home-income').textContent = '¥' + i18n(Math.round(incSum));
+    document.getElementById('home-count').textContent = i18n(items.length);
+    document.getElementById('home-avg').textContent = '¥' + (expSum / Math.max(exp.length, 1)).toFixed(2);
+    document.getElementById('home-range').textContent =
+      fmt(Math.min.apply(null, ts)) + ' — ' + fmt(Math.max.apply(null, ts)) + ' · ' + i18n(exp.length) + ' 笔支出';
+  }).catch(function () { document.getElementById('home-range').textContent = '数据载入失败'; });
 })();
 </script>
 </body>
