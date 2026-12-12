@@ -696,6 +696,30 @@ button { cursor: pointer; }
 .section-head a:hover { color: var(--accent); }
 .section-head a svg { width: 14px; height: 14px; }
 
+/* 首屏月份导航：标题居中，左右圆形箭头切换上/下一个月 */
+.home-month-nav {
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  align-items: center;
+  gap: 12px;
+}
+.home-month-nav h2 { text-align: center; }
+.home-month-nav button {
+  appearance: none;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--mute);
+  cursor: pointer;
+  transition: color var(--t) var(--ease), border-color var(--t) var(--ease), transform var(--t) var(--ease);
+}
+.home-month-nav button svg { width: 15px; height: 15px; }
+.home-month-nav button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent-line); }
+.home-month-nav button:active:not(:disabled) { transform: scale(.92); }
+.home-month-nav button:disabled { opacity: .35; cursor: default; }
+
 /* ---- 分析页：趋势卡 + 结构卡（图3） ---- */
 .chart-card {
   background: var(--canvas);
