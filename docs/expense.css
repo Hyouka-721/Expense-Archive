@@ -687,6 +687,51 @@ button { cursor: pointer; }
 .day-item .amt.exp { color: var(--ink); }
 .day-item .amt.inc { color: var(--income); }
 
+/* ---- 首页：整月一卡（卡内按日分组） ---- */
+.month-card {
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.month-bar {
+  display: flex; align-items: flex-end; gap: 30px;
+  padding: 15px 20px;
+  background: var(--canvas-soft);
+  border-bottom: 1px solid var(--hairline);
+}
+.mb-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mb-stat .lb { font-size: 11px; color: var(--faint); }
+.mb-stat b {
+  font-size: 19px; font-weight: 500; letter-spacing: -.02em; color: var(--ink);
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+.mb-stat b.inc { color: var(--income); }
+.mb-count {
+  margin-left: auto; padding-bottom: 2px;
+  font-size: 12px; color: var(--faint);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+.day-group + .day-group { border-top: 1px solid var(--hairline); }
+.home-day-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; padding: 11px 20px 6px;
+}
+.home-day-head .d { font-size: 13px; font-weight: 600; color: var(--ink); }
+.home-day-head .d .wd {
+  font-style: normal; font-weight: 400; font-size: 12px;
+  color: var(--faint); margin-left: 7px;
+}
+.home-day-head .sums {
+  font-size: 12px; color: var(--mute);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.home-day-head .sums b { color: var(--ink); font-weight: 500; }
+.month-card .day-item { padding: 11px 20px; }
+
 .section-head {
   display: flex; align-items: center; justify-content: space-between;
   margin: 30px 0 14px;
@@ -787,6 +832,11 @@ button { cursor: pointer; }
   .day-item .amt { font-size: 14px; }
   .day-head { padding: 12px 14px; }
   .day-head .sums { font-size: 11px; }
+  .month-card .day-item { padding: 11px 14px; }
+  .month-bar { padding: 13px 14px; gap: 20px; }
+  .mb-stat b { font-size: 17px; }
+  .home-day-head { padding: 10px 14px 5px; }
+  .home-day-head .sums { font-size: 11px; }
   .st-row { grid-template-columns: 28px minmax(0,1fr) 88px; }
   .st-row .st-bar { display: none; }
   .stat-pair { gap: 24px; }

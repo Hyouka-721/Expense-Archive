@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=10">
+<link rel="stylesheet" href="expense.css?v=11">
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
@@ -109,24 +109,44 @@
     if (idx < 0) idx = 0;
     var listKey = gm.order[idx];
     var listRows = gm.map[listKey] || [];
-    document.getElementById('recent-title').textContent = XB.monthShort(listRows.length ? listRows[0].t : ymKeyToMs(listKey)) + '账单';
+    document.getElementById('recent-title').textContent = monthTitle(listRows.length ? listRows[0].t : ymKeyToMs(listKey));
     var nextBtn = document.getElementById('month-next');
     nextBtn.disabled = idx <= 0;
     nextBtn.style.opacity = idx <= 0 ? '.35' : '1';
     document.getElementById('month-prev').disabled = idx >= gm.order.length - 1;
     document.getElementById('month-prev').style.opacity = idx >= gm.order.length - 1 ? '.35' : '1';
 
+    /* 列表区：整月一卡 —— 一天一卡会重复卡框/头栏，浪费纵向空间。
+       改为：一个月一张卡，卡头是当月合计，卡内再按日分组（轻量小标题行）。 */
     var gd = XB.groupByDay(listRows);
-    var html = gd.order.map(function (dk) {
+    var mExp = XB.sum(listRows, 'exp'), mInc = XB.sum(listRows, 'inc');
+    var daysHtml = gd.order.map(function (dk) {
       var rows = gd.map[dk];
       var e = XB.sum(rows, 'exp'), inc = XB.sum(rows, 'inc');
-      return '<div class="day-card"><div class="day-head">' +
-        '<span class="d">' + XB.dayLabel(rows[0].t) + '</span>' +
-        '<span class="sums">支出 <b>¥' + XB.i18n2(e) + '</b>　收入 <b>¥' + XB.i18n2(inc) + '</b></span></div>' +
+      var sums = '支出 <b>¥' + XB.i18n2(e) + '</b>';
+      if (inc > 0) sums += '　收入 <b>¥' + XB.i18n2(inc) + '</b>';
+      return '<div class="day-group">' +
+        '<div class="home-day-head">' +
+          '<span class="d">' + XB.dayLabel(rows[0].t) + '<i class="wd">周' + XB.weekday(rows[0].t) + '</i></span>' +
+          '<span class="sums">' + sums + '</span>' +
+        '</div>' +
         rows.map(rowHtml).join('') + '</div>';
     }).join('');
+    var html = '<div class="month-card">' +
+      '<div class="month-bar">' +
+        '<div class="mb-stat"><span class="lb">支出</span><b class="num">' + XB.money(mExp) + '</b></div>' +
+        '<div class="mb-stat"><span class="lb">收入</span><b class="num' + (mInc > 0 ? ' inc' : '') + '">' + XB.money(mInc) + '</b></div>' +
+        '<div class="mb-count">共 ' + listRows.length + ' 笔</div>' +
+      '</div>' + daysHtml + '</div>';
     document.getElementById('recent-days').innerHTML = html ||
       '<div style="padding:44px 0;text-align:center;color:var(--mute);font-size:13px">这个月没有记账</div>';
+  }
+
+  /* 月份标题：非当前年份时补上年份，避免翻月看混 */
+  function monthTitle(ms) {
+    var x = XB.d(ms);
+    var y = x.getUTCFullYear(), nowY = XB.d(Date.now()).getUTCFullYear();
+    return (y !== nowY ? y + '年' : '') + (x.getUTCMonth() + 1) + '月账单';
   }
 
   /* 'YYYY-MM' → 该月月中时间戳（仅用于空月份标题显示） */
