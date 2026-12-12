@@ -702,6 +702,8 @@ button { cursor: pointer; }
   border-bottom: 1px solid var(--hairline);
 }
 .mb-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+/* 汇总档里同屏有 105 张月卡，卡头必须写清是哪个月 */
+.mb-title { align-self: center; font-size: 14px; font-weight: 600; color: var(--ink); margin-right: 2px; }
 .mb-stat .lb { font-size: 11px; color: var(--faint); }
 .mb-stat b {
   font-size: 19px; font-weight: 500; letter-spacing: -.02em; color: var(--ink);
@@ -841,6 +843,12 @@ button { cursor: pointer; }
   font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; white-space: nowrap;
 }
 .st-bill .amt.inc { color: var(--income); }
+.st-bill-more {
+  padding: 9px 0 2px; font-size: 11px; color: var(--faint);
+  border-top: 1px solid var(--hairline);
+}
+.st-bill-more a { color: var(--accent); text-decoration: none; }
+.st-bill-more a:hover { text-decoration: underline; }
 
 /* 饼图扇区：与右侧类别行联动高亮 */
 #donut-chart .w-slice { cursor: pointer; transition: opacity var(--t) var(--ease); }
@@ -848,7 +856,9 @@ button { cursor: pointer; }
 #donut-chart .w-slice.is-hl { opacity: 1; }
 #donut-chart .w-slice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.donut-wrap { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 28px; align-items: center; }
+/* align-items: start —— 汇总档右侧有 24 行，用 center 会把 300px 的环图
+   顶到列表垂直中间，看着像图没了；顶部对齐才是仪表盘该有的样子。 */
+.donut-wrap { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 28px; align-items: start; }
 @media (max-width: 760px) { .donut-wrap { grid-template-columns: 1fr; } }
 
 /* 筛选按钮（明细页右上） */

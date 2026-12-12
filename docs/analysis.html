@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=12">
+<link rel="stylesheet" href="expense.css?v=13">
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
@@ -33,6 +33,7 @@
       <button type="button" data-period="week" aria-pressed="false">周</button>
       <button type="button" class="is-on" data-period="month" aria-pressed="true">月</button>
       <button type="button" data-period="year" aria-pressed="false">年</button>
+      <button type="button" data-period="all" aria-pressed="false">汇总</button>
     </div>
     <div class="month-nav">
       <button type="button" id="prev-month" aria-label="上一个周期"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -71,7 +72,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="expense.html">查看账单明细 →</a></div>
 </footer>
 
-<script src="shared.js?v=12"></script>
+<script src="shared.js?v=13"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, openCat: null, hoverCat: null };
@@ -93,17 +94,19 @@
     document.getElementById('period-total').textContent = XB.money(total);
     document.getElementById('period-count').textContent = XB.i18n(list.length);
     document.getElementById('cur-period').textContent = v.label;
-    document.getElementById('trend-title').textContent = (v.unit === 'month' ? '每月' : '每日') + kindCn + '趋势';
+    document.getElementById('trend-title').textContent = (v.unit === 'day' ? '每日' : v.unit === 'month' ? '每月' : '每年') + kindCn + '趋势';
     document.getElementById('struct-title').textContent = kindCn + '结构';
     var nextBtn = document.getElementById('next-month');
-    nextBtn.disabled = state.offset >= 0;
-    nextBtn.style.opacity = state.offset >= 0 ? '.4' : '1';
+    nextBtn.disabled = state.offset >= 0 || state.period === 'all';
+    nextBtn.style.opacity = nextBtn.disabled ? '.4' : '1';
 
     /* 趋势 */
     document.getElementById('stat-avg').textContent = XB.money(total / v.n);
     document.getElementById('stat-max').textContent = XB.money(Math.max.apply(null, v.vals));
-    document.getElementById('stat-avg-l').textContent = v.unit === 'month' ? '月均' : '日均';
-    document.getElementById('stat-max-l').textContent = v.unit === 'month' ? '单月最高' : '单日最高';
+    var avgLb = v.unit === 'day' ? '日均' : v.unit === 'month' ? '月均' : '年均';
+    var maxLb = v.unit === 'day' ? '单日最高' : v.unit === 'month' ? '单月最高' : '单年最高';
+    document.getElementById('stat-avg-l').textContent = avgLb;
+    document.getElementById('stat-max-l').textContent = maxLb;
     document.getElementById('trend-chart').innerHTML = trendChart(v);
 
     /* 分类 */
@@ -129,7 +132,7 @@
           '<span class="st-bar"><i style="--dot-c:' + p[i % p.length] + ';width:' + pct.toFixed(1) + '%"></i></span>' +
           '<span class="st-amt">' + sign + '¥' + XB.i18n2(c.v.amount) + ' <small>' + pctLabel(pct) + '</small></span>' +
         '</button>' +
-        (open ? '<div class="st-detail">' + catDetail(c.v, sign) + '</div>' : '') +
+        (open ? '<div class="st-detail">' + catDetail(c.v, sign, c.name) + '</div>' : '') +
       '</div>';
     }).join('') || '<div class="st-empty">这个周期没有记账</div>';
 
@@ -145,9 +148,13 @@
     return p.toFixed(0) + '%';
   }
 
-  /* 展开的明细：该类别在本周期的全部账单 */
-  function catDetail(c, sign) {
-    var rows = c.items.slice().sort(function (a, b) { return b.t - a.t; }).map(function (x) {
+  /* 展开的明细：该类别在本周期的全部账单。
+     汇总档里「餐饮」有 3899 笔，全列出来页面会爆 —— 最多列 200 条，其余给出跳转。 */
+  var MAX_BILLS = 200;
+  function catDetail(c, sign, name) {
+    var all = c.items.slice().sort(function (a, b) { return b.t - a.t; });
+    var shown = all.slice(0, MAX_BILLS);
+    var rows = shown.map(function (x) {
       var t = XB.titleParts(x);
       return '<div class="st-bill">' +
         '<span class="tm num">' + XB.timeOf(x.t) + '</span>' +
@@ -156,7 +163,12 @@
         '<span class="amt ' + (x.y === 1 ? 'inc' : '') + '">' + (x.y === 1 ? '+' : '−') + XB.money(x.a) + '</span>' +
       '</div>';
     }).join('');
-    return '<div class="st-bill-head">' + c.count + ' 笔 · 小计 ' + sign + '¥' + XB.i18n2(c.amount) + '</div>' + rows;
+    var more = all.length - shown.length;
+    var tail = more > 0
+      ? '<div class="st-bill-more">另有 ' + XB.i18n(more) + ' 笔未显示 · <a href="expense.html?cat=' +
+        encodeURIComponent(name || '') + '">去明细页看全部 →</a></div>'
+      : '';
+    return '<div class="st-bill-head">' + c.count + ' 笔 · 小计 ' + sign + '¥' + XB.i18n2(c.amount) + '</div>' + rows + tail;
   }
 
   /* 配色：色相彼此拉开，浅色 / 深色各一套。
@@ -177,7 +189,7 @@
     var acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
     function labelAt(i) {
       if (v.ticks) return v.ticks[i];
-      return (i + 1) + (v.unit === 'month' ? '月' : '日');
+      return (i + 1) + (v.unit === 'day' ? '日' : v.unit === 'month' ? '月' : '年');
     }
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img">';
     for (var i = 0; i <= 4; i++) {

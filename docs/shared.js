@@ -147,14 +147,16 @@
     return { primary: primary, secondary: rest.join(' · ') };
   }
 
-  /* ---------- 周期窗口：周 / 月 / 年 ----------
+  /* ---------- 周期窗口：周 / 月 / 年 / 全部 ----------
      锚点序列 = 「有数据的周期」，倒序；offset 0 = 最新，-1 = 上一周期。
-     周为周一起算（中国无夏令时，按 86400000ms 切天是精确的）。 */
+     周为周一起算（中国无夏令时，按 86400000ms 切天是精确的）。
+     period = 'all' 时只有一个锚点，统计全部年份（趋势按年分桶）。 */
   function weekStart(ms) {
     var x = d(ms), dow = (x.getUTCDay() + 6) % 7;          /* 0 = 周一 */
     return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate() - dow) - TZ;
   }
   function periodKeys(items, period) {
+    if (period === 'all') return ['a'];
     var seen = {}, out = [];
     items.forEach(function (x) {
       var k = period === 'week' ? 'w' + weekStart(x.t)
@@ -165,16 +167,28 @@
     return out.sort().reverse();
   }
   /* 返回 { key, label, unit, ticks, n, list, vals }
-     unit = 'day'（桶是天）/ 'month'（桶是月，年视图用）
-     vals = 每个桶的金额，ticks = 桶标签（null 表示用序号） */
+     unit = 桶单位：'day'（桶是天）/ 'month'（桶是月）/ 'year'（桶是年）
+     vals = 每个桶的金额，ticks = 桶标签（null 表示用序号 + 单位） */
   function periodView(items, kind, period, offset) {
     period = period || 'month';
     var keys = periodKeys(items, period);
     /* keys 是倒序（[0] = 最新），往回翻 n 期 = 下标 n */
     var idx = Math.min(keys.length - 1, Math.max(0, -(offset || 0)));
     var key = keys.length ? keys[idx] : '';
-    var start = 0, end = 0, label = '—', unit = 'day', ticks = null, n = 0, x;
-    if (period === 'week') {
+    var start = 0, end = 0, label = '—', unit = 'day', ticks = null, n = 0, x, i;
+    if (period === 'all') {
+      /* 全部年份：桶 = 年 */
+      var ts = items.map(function (it) { return it.t; });
+      var mn = Math.min.apply(null, ts), mx = Math.max.apply(null, ts);
+      var y0 = d(mn).getUTCFullYear(), y1 = d(mx).getUTCFullYear();
+      start = Date.UTC(y0, 0, 1) - TZ;
+      end = Date.UTC(y1 + 1, 0, 1) - TZ;
+      n = y1 - y0 + 1;
+      ticks = [];
+      for (i = y0; i <= y1; i++) ticks.push(String(i));
+      label = '全部';
+      unit = 'year';
+    } else if (period === 'week') {
       start = Number(key.slice(1));
       end = start + 7 * 86400000;
       x = d(start); var x2 = d(end - 86400000);
@@ -204,7 +218,10 @@
     });
     var vals = new Array(n).fill(0);
     list.forEach(function (it) {
-      var b = unit === 'month' ? d(it.t).getUTCMonth() : Math.floor((it.t - start) / 86400000);
+      var b;
+      if (unit === 'month') b = d(it.t).getUTCMonth();
+      else if (unit === 'year') b = d(it.t).getUTCFullYear() - d(start).getUTCFullYear();
+      else b = Math.floor((it.t - start) / 86400000);
       if (b >= 0 && b < n) vals[b] += it.a;
     });
     return { key: key, label: label, unit: unit, ticks: ticks, n: n, list: list, vals: vals, start: start, end: end };

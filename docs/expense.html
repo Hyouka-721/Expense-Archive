@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=12">
+<link rel="stylesheet" href="expense.css?v=13">
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
@@ -33,6 +33,7 @@
       <button type="button" data-period="week" aria-pressed="false">周</button>
       <button type="button" class="is-on" data-period="month" aria-pressed="true">月</button>
       <button type="button" data-period="year" aria-pressed="false">年</button>
+      <button type="button" data-period="all" aria-pressed="false">汇总</button>
     </div>
     <div class="month-nav">
       <button type="button" id="prev-month" aria-label="上一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -68,7 +69,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="analysis.html">查看账单分析 →</a></div>
 </footer>
 
-<script src="shared.js?v=12"></script>
+<script src="shared.js?v=13"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, search: '', cat: '' };
@@ -76,8 +77,25 @@
   XB.load(function (data) {
     if (!data) { XB.loadError(); return; }
     items = data;
+    readUrl();
     fillCats(); render();
   });
+
+  /* 支持从分析页跳进来：?cat=餐饮&period=all */
+  function readUrl() {
+    var q = new URLSearchParams(location.search);
+    var c = q.get('cat');
+    if (c) state.cat = c;
+    var p = q.get('period');
+    if (p && ['week', 'month', 'year', 'all'].indexOf(p) >= 0) {
+      state.period = p;
+      document.querySelectorAll('.seg.period button').forEach(function (b) {
+        var on = b.dataset.period === p;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+  }
 
   function fillCats() {
     var cats = {}, sel = document.getElementById('f-cat');
@@ -85,6 +103,10 @@
     Object.keys(cats).sort().forEach(function (c) {
       var o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o);
     });
+    if (state.cat) {
+      sel.value = state.cat;
+      document.getElementById('filter-panel').style.display = 'block';
+    }
   }
 
 /* 当前锚点：数据最新月份 */
@@ -114,19 +136,46 @@
     document.getElementById('period-total').textContent = XB.money(total);
     document.getElementById('period-count').textContent = XB.i18n(res.items.length);
     document.getElementById('cur-period').textContent = res.label;
-    document.getElementById('prev-month').disabled = false;
-    document.getElementById('next-month').disabled = state.offset >= 0;
-    document.getElementById('next-month').style.opacity = state.offset >= 0 ? '.4' : '1';
+    document.getElementById('prev-month').disabled = state.period === 'all';
+    document.getElementById('next-month').disabled = state.offset >= 0 || state.period === 'all';
+    document.getElementById('next-month').style.opacity = (state.offset >= 0 || state.period === 'all') ? '.4' : '1';
 
-    var gd = XB.groupByDay(res.items);
-    var html = gd.order.map(function (dk) {
-      var rows = gd.map[dk];
-      var e = XB.sum(rows, 'exp'), inc = XB.sum(rows, 'inc');
-      return '<div class="day-card"><div class="day-head">' +
-        '<span class="d">' + XB.dayLabel(rows[0].t) + '　周' + XB.weekday(rows[0].t) + '</span>' +
-        '<span class="sums">支出 <b>¥' + XB.i18n2(e) + '</b>　收入 <b>¥' + XB.i18n2(inc) + '</b></span></div>' +
-        rows.map(rowHtml).join('') + '</div>';
-    }).join('');
+    var html;
+    if (state.period === 'all') {
+      /* 汇总档改按月一卡（卡内按日分组）：全部数据横跨 2188 个日组，
+         一天一卡会渲染出两千多个带阴影的卡片，滚动会直接卡住。 */
+      var gm = XB.groupByMonth(res.items, 'all');
+      html = gm.order.map(function (mk) {
+        var mrows = gm.map[mk];
+        var me = XB.sum(mrows, 'exp'), minc = XB.sum(mrows, 'inc');
+        var gd = XB.groupByDay(mrows);
+        var days = gd.order.map(function (dk) {
+          var rows = gd.map[dk];
+          var de = XB.sum(rows, 'exp'), din = XB.sum(rows, 'inc');
+          return '<div class="day-group"><div class="home-day-head">' +
+            '<span class="d">' + XB.dayLabel(rows[0].t) + '<i class="wd">周' + XB.weekday(rows[0].t) + '</i></span>' +
+            '<span class="sums">支出 <b>¥' + XB.i18n2(de) + '</b>' +
+              (din > 0 ? '　收入 <b>¥' + XB.i18n2(din) + '</b>' : '') + '</span></div>' +
+            rows.map(rowHtml).join('') + '</div>';
+        }).join('');
+        return '<div class="month-card"><div class="month-bar">' +
+          '<div class="mb-title">' + XB.ymLabel(mrows[0].t) + '</div>' +
+          '<div class="mb-stat"><span class="lb">支出</span><b class="num">¥' + XB.i18n2(me) + '</b></div>' +
+          '<div class="mb-stat"><span class="lb">收入</span><b class="num' + (minc > 0 ? ' inc' : '') + '">¥' + XB.i18n2(minc) + '</b></div>' +
+          '<div class="mb-count">共 ' + mrows.length + ' 笔</div>' +
+          '</div>' + days + '</div>';
+      }).join('');
+    } else {
+      var gd2 = XB.groupByDay(res.items);
+      html = gd2.order.map(function (dk) {
+        var rows = gd2.map[dk];
+        var e = XB.sum(rows, 'exp'), inc = XB.sum(rows, 'inc');
+        return '<div class="day-card"><div class="day-head">' +
+          '<span class="d">' + XB.dayLabel(rows[0].t) + '　周' + XB.weekday(rows[0].t) + '</span>' +
+          '<span class="sums">支出 <b>¥' + XB.i18n2(e) + '</b>　收入 <b>¥' + XB.i18n2(inc) + '</b></span></div>' +
+          rows.map(rowHtml).join('') + '</div>';
+      }).join('');
+    }
     document.getElementById('days').innerHTML = html || '<div style="padding:50px;text-align:center;color:var(--mute)">这段时间没有符合条件的记账</div>';
     var ts = items.map(function (x) { return x.t; });
     document.getElementById('foot-range').textContent = XB.ymd(Math.min.apply(null, ts)) + ' — ' + XB.ymd(Math.max.apply(null, ts));
