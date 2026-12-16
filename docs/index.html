@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=18">
+<link rel="stylesheet" href="expense.css?v=19">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载 -->
 <script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
@@ -91,7 +91,7 @@
   </div>
 </footer>
 
-<script src="shared.js?v=18"></script>
+<script src="shared.js?v=19"></script>
 <script>
 (function () {
   var items, dashReady = false;
@@ -157,7 +157,8 @@
     var y0 = XB.d(min).getUTCFullYear(), y1 = XB.d(max).getUTCFullYear();
     var span = y0 === y1 ? (y0 + ' 年') : (y0 + '—' + y1);
 
-    document.getElementById('d-hero-num').textContent = XB.money(exp);
+    /* 顶部累计支出：¥ 后加空格、不用千分位逗号（仅此处，其他金额保持 XB.money 原格式） */
+    document.getElementById('d-hero-num').textContent = '¥ ' + exp.toFixed(2);
     document.getElementById('d-hero-sub').innerHTML =
       XB.i18n(arr.length) + ' 笔记账<span class="dot"></span>跨度 ' + span +
       '<span class="dot"></span>月均 ' + XB.money0(exp / Math.max(1, XB.groupByMonth(arr, 'exp').order.length));
