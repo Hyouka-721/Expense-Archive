@@ -1022,7 +1022,24 @@ button { cursor: pointer; }
 .dash-grid-3 .dash-card:nth-child(2) { --hc: var(--dim-4); }
 .dash-grid-3 .dash-card:nth-child(3) { --hc: var(--dim-3); }
 .dash-card-h .hint { font-size: 11px; color: var(--faint); white-space: nowrap; }
+#dash-trend { position: relative; }
 #dash-trend svg { display: block; width: 100%; height: auto; }
+/* 折线图悬停提示卡：收支三行，跟随月份点，pointer-events 关闭不干扰图表 */
+.tr-tip {
+  position: absolute; z-index: 6; width: 176px; pointer-events: none;
+  background: var(--canvas); border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-md); padding: 10px 12px 11px; box-shadow: var(--shadow-2);
+  opacity: 0; transform: translateY(4px);
+  transition: opacity .14s var(--ease), transform .14s var(--ease);
+}
+.tr-tip.on { opacity: 1; transform: translateY(0); }
+.tr-tip-h { font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 7px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+.tr-tip-r { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; line-height: 1.9; }
+.tr-tip-r span { color: var(--mute); }
+.tr-tip-r b { font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.tr-tip-r b.ex { color: var(--expense); }
+.tr-tip-r b.in { color: var(--income); }
+@media (hover: none) { .tr-tip { display: none; } }
 
 /* 环图 + 图例 */
 .donut-line { display: flex; align-items: center; gap: 14px; }

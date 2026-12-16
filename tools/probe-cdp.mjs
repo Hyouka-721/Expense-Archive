@@ -223,14 +223,6 @@ async function main() {
     }
   }
 
-  let shotPath = '';
-  if (SHOT) {
-    const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
-    fs.mkdirSync(path.dirname(SHOT), { recursive: true });
-    fs.writeFileSync(SHOT, Buffer.from(r.data, 'base64'));
-    shotPath = SHOT;
-  }
-
   /* --eval：渲染后执行一段交互脚本，结果放进 report.custom */
   let custom = null;
   const EV = arg('eval', '');
@@ -238,6 +230,15 @@ async function main() {
     const code = fs.readFileSync(EV, 'utf8');
     await sleep(Number(arg('evalwait', '600')));
     custom = await evalJS(code, true);
+  }
+
+  /* --shot：放在 eval 之后，便于截取悬停/交互后的状态（无 eval 时行为不变） */
+  let shotPath = '';
+  if (SHOT) {
+    const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    fs.mkdirSync(path.dirname(SHOT), { recursive: true });
+    fs.writeFileSync(SHOT, Buffer.from(r.data, 'base64'));
+    shotPath = SHOT;
   }
 
   const report = {

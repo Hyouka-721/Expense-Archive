@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=17">
+<link rel="stylesheet" href="expense.css?v=18">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -76,7 +76,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="expense.html">查看账单明细 →</a></div>
 </footer>
 
-<script src="shared.js?v=17"></script>
+<script src="shared.js?v=18"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, openCat: null, hoverCat: null };
@@ -220,7 +220,6 @@
 
   function donut(cats, total) {
     var W = 320, H = 300, cx = 160, cy = 146, r = 104, rw = 44;
-    var canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="group" aria-label="分类占比饼图">',
         ang = -Math.PI / 2, p = pal();
     cats.forEach(function (c, i) {
@@ -234,8 +233,7 @@
         x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L ' + xi0.toFixed(1) + ' ' + yi0.toFixed(1) +
         ' A ' + (r-rw) + ' ' + (r-rw) + ' 0 ' + lg + ' 0 ' + xi1.toFixed(1) + ' ' + yi1.toFixed(1) + ' Z';
       s += '<path class="w-slice" data-cat="' + XB.esc(c.name) + '" role="button" tabindex="0" ' +
-        'aria-label="' + XB.esc(c.name) + ' ' + (frac*100).toFixed(1) + '%" d="' + d + '" fill="' + col + '" ' +
-        'stroke="' + canvas + '" stroke-width="2"><title>' +
+        'aria-label="' + XB.esc(c.name) + ' ' + (frac*100).toFixed(1) + '%" d="' + d + '" fill="' + col + '"><title>' +
         XB.esc(c.name) + ' ¥' + XB.i18n2(c.v.amount) + ' (' + (frac*100).toFixed(1) + '%)</title></path>';
       ang = a1;
     });

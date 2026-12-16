@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=17">
+<link rel="stylesheet" href="expense.css?v=18">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载 -->
 <script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
@@ -91,7 +91,7 @@
   </div>
 </footer>
 
-<script src="shared.js?v=17"></script>
+<script src="shared.js?v=18"></script>
 <script>
 (function () {
   var items, dashReady = false;
@@ -217,9 +217,12 @@
   /* ---------- 近 12 月趋势面积图 ---------- */
   function trendChart(arr) {
     var gm = XB.groupByMonth(arr, 'exp');
+    var gi = XB.groupByMonth(arr, 'inc');
     var keys = gm.order.slice(0, 12).reverse();
-    var vals = keys.map(function (k) { return XB.sum(gm.map[k], 'exp'); });
+    var vals = keys.map(function (k) { return XB.sum(gm.map[k] || [], 'exp'); });
+    var incVals = keys.map(function (k) { return XB.sum(gi.map[k] || [], 'inc'); });
     var labels = keys.map(function (k) { return parseInt(k.slice(5, 7), 10) + '月'; });
+    var fullLabels = keys.map(function (k) { return k.slice(0, 4) + '年' + parseInt(k.slice(5, 7), 10) + '月'; });
     var W = 660, H = 210, left = 44, top = 16, pw = W - left - 18, ph = H - top - 34;
     var mx = XB.niceMax(Math.max.apply(null, vals));
     var acc = cssVar('--accent'), grid = cssVar('--hairline'), mute = cssVar('--mute');
@@ -239,20 +242,78 @@
     s += '<polygon points="' + left + ',' + (top + ph) + ' ' + line + ' ' + pts[pts.length - 1][0].toFixed(1) + ',' + (top + ph) + '" fill="url(#dashTrendFill)"/>';
     s += '<polyline points="' + line + '" fill="none" stroke="' + acc + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
     pts.forEach(function (p, i) {
-      s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.5" fill="' + acc + '"><title>' + labels[i] + ' ¥' + XB.i18n2(p[2]) + '</title></circle>';
+      s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.5" fill="' + acc + '"/>';
       s += '<text x="' + p[0].toFixed(1) + '" y="' + (top + ph + 20) + '" text-anchor="middle" font-size="11" fill="' + mute + '">' + labels[i] + '</text>';
     });
     /* 末端高亮点：最新月用琥珀色强调 */
     var lp = pts[pts.length - 1];
     s += '<circle cx="' + lp[0].toFixed(1) + '" cy="' + lp[1].toFixed(1) + '" r="9" fill="' + c5 + '" opacity=".2"/>';
     s += '<circle cx="' + lp[0].toFixed(1) + '" cy="' + lp[1].toFixed(1) + '" r="4.2" fill="' + c5 + '"/>';
-    document.getElementById('dash-trend').innerHTML = s + '</svg>';
+    /* 悬停层：竖直指示线 + 高亮点（默认隐藏，pointer-events 关闭避免干扰） */
+    s += '<g id="tr-hover" opacity="0" style="pointer-events:none">' +
+      '<line id="tr-hover-line" x1="0" y1="' + top + '" x2="0" y2="' + (top + ph) + '" stroke="' + acc + '" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>' +
+      '<circle id="tr-hover-halo" cx="0" cy="0" r="9" fill="' + acc + '" opacity=".22"/>' +
+      '<circle id="tr-hover-dot" cx="0" cy="0" r="4.5" fill="' + acc + '" stroke="' + cssVar('--canvas') + '" stroke-width="2"/>' +
+      '</g>';
+    var host = document.getElementById('dash-trend');
+    host.innerHTML = s + '</svg>' +
+      '<div class="tr-tip" id="tr-tip"><div class="tr-tip-h"></div><div class="tr-tip-b"></div></div>';
+    var svgEl = host.querySelector('svg');
+    var hoverG = document.getElementById('tr-hover');
+    var hLine = document.getElementById('tr-hover-line');
+    var hHalo = document.getElementById('tr-hover-halo');
+    var hDot = document.getElementById('tr-hover-dot');
+    var tip = document.getElementById('tr-tip');
+    var tipH = tip.querySelector('.tr-tip-h');
+    var tipB = tip.querySelector('.tr-tip-b');
+    var data = pts.map(function (p, i) {
+      return { x: p[0], y: p[1], exp: p[2], inc: incVals[i], full: fullLabels[i] };
+    });
+    var shown = -1;
+    host.onmousemove = function (e) {
+      var r = svgEl.getBoundingClientRect();
+      if (!r.width) return;
+      var vx = (e.clientX - r.left) / r.width * W;
+      var idx = Math.round((vx - left) / slot);
+      if (idx < 0) idx = 0;
+      if (idx > data.length - 1) idx = data.length - 1;
+      var d = data[idx];
+      hLine.setAttribute('x1', d.x); hLine.setAttribute('x2', d.x);
+      hHalo.setAttribute('cx', d.x); hHalo.setAttribute('cy', d.y);
+      hDot.setAttribute('cx', d.x); hDot.setAttribute('cy', d.y);
+      hoverG.setAttribute('opacity', '1');
+      if (shown !== idx) {
+        var net = d.inc - d.exp;
+        tipH.textContent = d.full;
+        tipB.innerHTML =
+          '<div class="tr-tip-r"><span>支出</span><b class="ex">− ' + XB.money(d.exp) + '</b></div>' +
+          '<div class="tr-tip-r"><span>收入</span><b class="in">+ ' + XB.money(d.inc) + '</b></div>' +
+          '<div class="tr-tip-r"><span>结余</span><b class="' + (net < 0 ? 'ex' : 'in') + '">' +
+          (net < 0 ? '− ' : '+ ') + XB.money(Math.abs(net)) + '</b></div>';
+        shown = idx;
+      }
+      var px = d.x / W * r.width, py = d.y / H * r.height;
+      var tw = 176, th = tip.offsetHeight || 96;
+      var lx = px + 16;
+      if (lx + tw > r.width - 4) lx = px - tw - 16;
+      if (lx < 4) lx = 4;
+      var ly = py - th / 2;
+      if (ly < 4) ly = 4;
+      if (ly + th > r.height - 4) ly = r.height - th - 4;
+      tip.style.left = lx.toFixed(0) + 'px';
+      tip.style.top = ly.toFixed(0) + 'px';
+      tip.classList.add('on');
+    };
+    host.onmouseleave = function () {
+      hoverG.setAttribute('opacity', '0');
+      tip.classList.remove('on');
+      shown = -1;
+    };
   }
 
   /* ---------- 分类环图 ---------- */
   function donut(cats, total, colorOf) {
     var W = 168, H = 168, cx = 84, cy = 84, r = 64, rw = 26;
-    var canvas = cssVar('--canvas'), ink = cssVar('--ink'), mute = cssVar('--mute');
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="本月分类占比">';
     var ang = -Math.PI / 2;
     cats.forEach(function (c) {
@@ -265,11 +326,9 @@
       var xi1 = cx + (r - rw) * Math.cos(a0), yi1 = cy + (r - rw) * Math.sin(a0);
       var d = 'M ' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + lg + ' 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
         ' L ' + xi0.toFixed(1) + ' ' + yi0.toFixed(1) + ' A ' + (r - rw) + ' ' + (r - rw) + ' 0 ' + lg + ' 0 ' + xi1.toFixed(1) + ' ' + yi1.toFixed(1) + ' Z';
-      s += '<path d="' + d + '" fill="' + col + '" stroke="' + canvas + '" stroke-width="1.5"><title>' + XB.esc(XB.catCn(c.c)) + ' ' + (frac * 100).toFixed(1) + '%</title></path>';
+      s += '<path d="' + d + '" fill="' + col + '"><title>' + XB.esc(XB.catCn(c.c)) + ' ' + (frac * 100).toFixed(1) + '%</title></path>';
       ang = a1;
     });
-    s += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="11" fill="' + mute + '">本月支出</text>';
-    s += '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="15" font-weight="600" fill="' + ink + '">' + XB.money0(total) + '</text>';
     document.getElementById('dash-donut').innerHTML = s + '</svg>';
 
     var leg = cats.slice(0, 6).map(function (c) {
