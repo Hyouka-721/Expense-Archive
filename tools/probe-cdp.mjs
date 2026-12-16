@@ -82,6 +82,14 @@ async function main() {
   await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2, mobile: true });
 
+  /* --theme cream|cinema：在每次文档加载前预设主题，head 里的 initTheme 脚本即可读到 */
+  const THEME = arg('theme', '');
+  if (THEME === 'cream' || THEME === 'cinema') {
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "try{localStorage.setItem('theme','" + THEME + "')}catch(e){}"
+    });
+  }
+
   /* --blockdata 1：屏蔽一切账单数据请求。若页面仍能渲染 → 数据只能来自 Cache Storage */
   if (arg('blockdata', '') === '1') {
     await send('Network.setBlockedURLs', { urls: ['*bills*.json*'] });

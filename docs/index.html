@@ -9,49 +9,73 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=16">
-<!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
-     （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
-     这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
+<link rel="stylesheet" href="expense.css?v=17">
+<!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载 -->
 <script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
 </head>
 <body>
 
-<div class="page">
-  <div class="home-heading">
-    <h1>我的账单</h1>
-    <div class="sub" id="home-count">— 条记账</div>
+<div class="page page-dash">
+
+  <!-- ① Hero 核心大数字带（Stripe mesh 氛围 + 全宽铺开） -->
+  <div class="dash-hero">
+    <div class="dash-hero-main">
+      <div class="eyebrow">ALL-TIME OVERVIEW</div>
+      <div class="dash-hero-label">累计支出</div>
+      <div class="dash-hero-num num" id="d-hero-num">—</div>
+      <div class="dash-hero-sub" id="d-hero-sub">—</div>
+    </div>
+    <div class="dash-hero-side">
+      <div class="dash-side-cell"><div class="dash-side-l">累计收入</div><div class="dash-side-v num inc" id="d-side-inc">—</div></div>
+      <div class="dash-side-cell"><div class="dash-side-l">记账天数</div><div class="dash-side-v num" id="d-side-days">—</div></div>
+      <div class="dash-side-cell"><div class="dash-side-l">最大单笔</div><div class="dash-side-v num exp" id="d-side-max">—</div></div>
+    </div>
   </div>
 
-  <!-- 双卡片入口：左进明细，右进分析 -->
-  <div class="entry-grid">
-    <a class="entry-card" href="expense.html">
-      <div class="ec-top">
-        <div>
-          <div class="ec-label" id="left-label">本月总支出</div>
-          <div class="ec-value num" id="left-value">—</div>
-        </div>
-        <span class="ec-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
-      </div>
-      <div class="ec-divider"></div>
-      <div class="ec-row"><span>今日支出</span><span class="v num zero" id="today-exp">—</span></div>
-      <div class="ec-row"><span>今日收入</span><span class="v num zero" id="today-inc">—</span></div>
-    </a>
-
-    <a class="entry-card" href="analysis.html">
-      <div class="ec-top">
-        <div>
-          <div class="ec-label" id="right-label">本月日均支出</div>
-          <div class="ec-value num" id="right-value">—</div>
-        </div>
-        <span class="ec-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
-      </div>
-      <div class="ec-divider"></div>
-      <div class="ec-spark" id="home-spark"></div>
-    </a>
+  <!-- ② 6 格 KPI 带（随月份切换联动） -->
+  <div class="kpi-strip" id="kpi-strip">
+    <div class="kpi-cell"><div class="l">本月支出</div><div class="v num exp" id="k-exp">—</div></div>
+    <div class="kpi-cell"><div class="l">本月收入</div><div class="v num inc" id="k-inc">—</div></div>
+    <div class="kpi-cell"><div class="l">本月笔数</div><div class="v num" id="k-cnt">—</div></div>
+    <div class="kpi-cell"><div class="l">本月日均</div><div class="v num" id="k-avg">—</div></div>
+    <div class="kpi-cell"><div class="l">今日支出</div><div class="v num" id="k-texp">—</div></div>
+    <div class="kpi-cell"><div class="l">今日收入</div><div class="v num" id="k-tinc">—</div></div>
   </div>
 
+  <!-- ③ 趋势主图 + 分类环图 -->
+  <div class="dash-grid-2">
+    <div class="dash-card">
+      <div class="dash-card-h"><h3>近 12 个月支出趋势</h3><span class="hint">月支出</span></div>
+      <div id="dash-trend"></div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-h"><h3>本月分类构成</h3><span class="hint" id="donut-month">—</span></div>
+      <div class="donut-line">
+        <div id="dash-donut"></div>
+        <div class="donut-legend" id="dash-donut-legend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 热力日历 + 分类榜 + 消费洞察 -->
+  <div class="dash-grid-3">
+    <div class="dash-card">
+      <div class="dash-card-h"><h3>消费热力</h3><span class="hint">近半年</span></div>
+      <div id="dash-heat"></div>
+      <div class="heat-foot"><span>少</span><span class="heat-scale" id="heat-scale"></span><span>多</span></div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-h"><h3>分类 TOP 5</h3><span class="hint" id="cat-month">—</span></div>
+      <div id="dash-cats"></div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-h"><h3>消费洞察</h3><span class="hint">本月</span></div>
+      <div class="insight" id="dash-insight"></div>
+    </div>
+  </div>
+
+  <!-- ⑤ 账单列表（原功能保留：月份切换 + 整月一卡按日分组） -->
   <div class="section-head home-month-nav">
     <button type="button" id="month-prev" aria-label="上一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h2 id="recent-title">账单</h2>
@@ -67,11 +91,11 @@
   </div>
 </footer>
 
-<script src="shared.js?v=16"></script>
+<script src="shared.js?v=17"></script>
 <script>
 (function () {
-  var items;
-  var monthOffset = 0;   /* 0 = 数据里最新的月份，-1 = 上一个月，以此类推 */
+  var items, dashReady = false;
+  var monthOffset = 0;   /* 0 = 数据里最新的月份，-1 = 上一个月 */
   XB.initTheme();
   XB.load(function (data) {
     if (!data) { XB.loadError(); return; }
@@ -79,34 +103,12 @@
     render();
   });
 
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
   function render() {
-    var ts = items.map(function (x) { return x.t; });
-    var min = Math.min.apply(null, ts), max = Math.max.apply(null, ts);
-    document.getElementById('home-count').textContent = XB.i18n(items.length) + ' 条记账';
-    document.getElementById('foot-range').textContent = XB.ymd(min) + ' — ' + XB.ymd(max);
+    if (!dashReady) { renderOverview(items); dashReady = true; }
 
     var gm = XB.groupByMonth(items, 'all');
-    var curKey = gm.order[0], cur = gm.map[curKey];
-    var exp = cur.filter(function (x) { return x.y === 0; });
-    var expSum = exp.reduce(function (s, x) { return s + x.a; }, 0);
-    var dt0 = XB.d(cur[0].t);
-    var daysInMonth = new Date(dt0.getUTCFullYear(), dt0.getUTCMonth() + 1, 0).getUTCDate();
-    var avg = expSum / daysInMonth;
-
-    document.getElementById('left-label').textContent = XB.monthShort(cur[0].t) + '总支出';
-    document.getElementById('left-value').textContent = XB.money(expSum);
-
-    var todayKey = XB.ymd(Date.now());
-    var todayItems = items.filter(function (x) { return XB.ymd(x.t) === todayKey; });
-    document.getElementById('today-exp').textContent = XB.money(XB.sum(todayItems, 'exp'));
-    document.getElementById('today-inc').textContent = XB.money(XB.sum(todayItems, 'inc'));
-
-    document.getElementById('right-label').textContent = XB.monthShort(cur[0].t) + '日均支出';
-    document.getElementById('right-value').textContent = XB.money(avg);
-    document.getElementById('home-spark').innerHTML = sparkline(cur);
-
-    /* 列表区：按 monthOffset 选月份（0=最新月，-1=上一个月…），显示该月全部账单。
-       gm.order 是降序数组：idx = -monthOffset，clamp 到 [0, order.length-1]。 */
     var idx = Math.min(-monthOffset, gm.order.length - 1);
     if (idx < 0) idx = 0;
     var listKey = gm.order[idx];
@@ -118,10 +120,11 @@
     document.getElementById('month-prev').disabled = idx >= gm.order.length - 1;
     document.getElementById('month-prev').style.opacity = idx >= gm.order.length - 1 ? '.35' : '1';
 
-    /* 列表区：整月一卡 —— 一天一卡会重复卡框/头栏，浪费纵向空间。
-       改为：一个月一张卡，卡头是当月合计，卡内再按日分组（轻量小标题行）。 */
+    renderPeriodCards(listRows);
+
     var gd = XB.groupByDay(listRows);
     var mExp = XB.sum(listRows, 'exp'), mInc = XB.sum(listRows, 'inc');
+    var colorOf = buildColorOf(listRows);
     var daysHtml = gd.order.map(function (dk) {
       var rows = gd.map[dk];
       var e = XB.sum(rows, 'exp'), inc = XB.sum(rows, 'inc');
@@ -132,7 +135,7 @@
           '<span class="d">' + XB.dayLabel(rows[0].t) + '<i class="wd">周' + XB.weekday(rows[0].t) + '</i></span>' +
           '<span class="sums">' + sums + '</span>' +
         '</div>' +
-        rows.map(rowHtml).join('') + '</div>';
+        rows.map(function (x) { return rowHtml(x, colorOf); }).join('') + '</div>';
     }).join('');
     var html = '<div class="month-card">' +
       '<div class="month-bar">' +
@@ -144,14 +147,208 @@
       '<div style="padding:44px 0;text-align:center;color:var(--mute);font-size:13px">这个月没有记账</div>';
   }
 
-  /* 月份标题：非当前年份时补上年份，避免翻月看混 */
+  /* ---------- 全量概览（只算一次） ---------- */
+  function renderOverview(arr) {
+    var ts = arr.map(function (x) { return x.t; });
+    var min = Math.min.apply(null, ts), max = Math.max.apply(null, ts);
+    var exp = XB.sum(arr, 'exp'), inc = XB.sum(arr, 'inc');
+    var dayCnt = XB.groupByDay(arr).order.length;
+    var maxOne = arr.reduce(function (m, x) { return x.y === 0 && x.a > m ? x.a : m; }, 0);
+    var y0 = XB.d(min).getUTCFullYear(), y1 = XB.d(max).getUTCFullYear();
+    var span = y0 === y1 ? (y0 + ' 年') : (y0 + '—' + y1);
+
+    document.getElementById('d-hero-num').textContent = XB.money(exp);
+    document.getElementById('d-hero-sub').innerHTML =
+      XB.i18n(arr.length) + ' 笔记账<span class="dot"></span>跨度 ' + span +
+      '<span class="dot"></span>月均 ' + XB.money0(exp / Math.max(1, XB.groupByMonth(arr, 'exp').order.length));
+    document.getElementById('d-side-inc').textContent = XB.money0(inc);
+    document.getElementById('d-side-days').textContent = XB.i18n(dayCnt);
+    document.getElementById('d-side-max').textContent = XB.money0(maxOne);
+    document.getElementById('foot-range').textContent = XB.ymd(min) + ' — ' + XB.ymd(max);
+
+    trendChart(arr);
+    heatMap(arr, max);
+  }
+
+  /* ---------- 月份联动卡片 ---------- */
+  function renderPeriodCards(rows) {
+    var exp = rows.filter(function (x) { return x.y === 0; });
+    var expSum = XB.sum(exp, 'exp'), incSum = XB.sum(rows, 'inc');
+    var dt0 = rows.length ? XB.d(rows[0].t) : XB.d(Date.now());
+    var daysInMonth = new Date(dt0.getUTCFullYear(), dt0.getUTCMonth() + 1, 0).getUTCDate();
+    var avg = expSum / daysInMonth;
+    var todayKey = XB.ymd(Date.now());
+    var todayRows = items.filter(function (x) { return XB.ymd(x.t) === todayKey; });
+
+    setText('k-exp', XB.money(expSum));
+    setText('k-inc', XB.money(incSum));
+    setText('k-cnt', XB.i18n(rows.length));
+    setText('k-avg', XB.money(avg));
+    setText('k-texp', XB.money(XB.sum(todayRows, 'exp')));
+    setText('k-tinc', XB.money(XB.sum(todayRows, 'inc')));
+
+    var mLabel = rows.length ? XB.monthShort(rows[0].t) : '—';
+    setText('donut-month', mLabel);
+    setText('cat-month', mLabel);
+
+    /* 分类聚合 */
+    var catMap = {};
+    exp.forEach(function (x) { catMap[x.c] = (catMap[x.c] || 0) + x.a; });
+    var catArr = Object.keys(catMap).map(function (c) { return { c: c, v: catMap[c] }; })
+      .sort(function (a, b) { return b.v - a.v; });
+    var colorOf = buildColorOf(rows);
+    donut(catArr, expSum, colorOf);
+    catRank(catArr, expSum, colorOf);
+    insight(exp, expSum, rows);
+  }
+
+  function setText(id, v) { document.getElementById(id).textContent = v; }
+
+  /* 分类 → 颜色：本月按金额排名取色，环图/榜单/色条三者一致 */
+  function buildColorOf(rows) {
+    var map = {}, exp = rows.filter(function (x) { return x.y === 0; }), acc = {};
+    exp.forEach(function (x) { acc[x.c] = (acc[x.c] || 0) + x.a; });
+    var keys = Object.keys(acc).sort(function (a, b) { return acc[b] - acc[a]; });
+    var pal = XB.pal();
+    keys.forEach(function (c, i) { map[c] = pal[i % pal.length]; });
+    return map;
+  }
+
+  /* ---------- 近 12 月趋势面积图 ---------- */
+  function trendChart(arr) {
+    var gm = XB.groupByMonth(arr, 'exp');
+    var keys = gm.order.slice(0, 12).reverse();
+    var vals = keys.map(function (k) { return XB.sum(gm.map[k], 'exp'); });
+    var labels = keys.map(function (k) { return parseInt(k.slice(5, 7), 10) + '月'; });
+    var W = 660, H = 210, left = 44, top = 16, pw = W - left - 18, ph = H - top - 34;
+    var mx = XB.niceMax(Math.max.apply(null, vals));
+    var acc = cssVar('--accent'), grid = cssVar('--hairline'), mute = cssVar('--mute');
+    var c5 = cssVar('--dim-5');
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="近12个月支出趋势">';
+    s += '<defs><linearGradient id="dashTrendFill" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + acc + '" stop-opacity=".34"/>' +
+      '<stop offset="100%" stop-color="' + acc + '" stop-opacity=".02"/></linearGradient></defs>';
+    for (var g = 0; g <= 4; g++) {
+      var gv = mx * g / 4, gy = top + ph - ph * g / 4;
+      s += '<line x1="' + left + '" y1="' + gy.toFixed(1) + '" x2="' + (W - 12) + '" y2="' + gy.toFixed(1) + '" stroke="' + grid + '"' + (g ? ' stroke-dasharray="3 5"' : '') + '/>';
+      s += '<text x="' + (left - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="' + mute + '">' + (gv >= 10000 ? (gv / 10000).toFixed(1) + '万' : gv.toFixed(0)) + '</text>';
+    }
+    var slot = pw / Math.max(1, vals.length - 1);
+    var pts = vals.map(function (v, i) { return [left + slot * i, top + ph - ph * v / mx, v]; });
+    var line = pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+    s += '<polygon points="' + left + ',' + (top + ph) + ' ' + line + ' ' + pts[pts.length - 1][0].toFixed(1) + ',' + (top + ph) + '" fill="url(#dashTrendFill)"/>';
+    s += '<polyline points="' + line + '" fill="none" stroke="' + acc + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    pts.forEach(function (p, i) {
+      s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.5" fill="' + acc + '"><title>' + labels[i] + ' ¥' + XB.i18n2(p[2]) + '</title></circle>';
+      s += '<text x="' + p[0].toFixed(1) + '" y="' + (top + ph + 20) + '" text-anchor="middle" font-size="11" fill="' + mute + '">' + labels[i] + '</text>';
+    });
+    /* 末端高亮点：最新月用琥珀色强调 */
+    var lp = pts[pts.length - 1];
+    s += '<circle cx="' + lp[0].toFixed(1) + '" cy="' + lp[1].toFixed(1) + '" r="9" fill="' + c5 + '" opacity=".2"/>';
+    s += '<circle cx="' + lp[0].toFixed(1) + '" cy="' + lp[1].toFixed(1) + '" r="4.2" fill="' + c5 + '"/>';
+    document.getElementById('dash-trend').innerHTML = s + '</svg>';
+  }
+
+  /* ---------- 分类环图 ---------- */
+  function donut(cats, total, colorOf) {
+    var W = 168, H = 168, cx = 84, cy = 84, r = 64, rw = 26;
+    var canvas = cssVar('--canvas'), ink = cssVar('--ink'), mute = cssVar('--mute');
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="本月分类占比">';
+    var ang = -Math.PI / 2;
+    cats.forEach(function (c) {
+      var frac = total ? c.v / total : 0, sw = frac * 2 * Math.PI;
+      if (sw <= 0) return;
+      var a0 = ang, a1 = ang + sw, lg = sw > Math.PI ? 1 : 0, col = colorOf[c.c];
+      var x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+      var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      var xi0 = cx + (r - rw) * Math.cos(a1), yi0 = cy + (r - rw) * Math.sin(a1);
+      var xi1 = cx + (r - rw) * Math.cos(a0), yi1 = cy + (r - rw) * Math.sin(a0);
+      var d = 'M ' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + lg + ' 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+        ' L ' + xi0.toFixed(1) + ' ' + yi0.toFixed(1) + ' A ' + (r - rw) + ' ' + (r - rw) + ' 0 ' + lg + ' 0 ' + xi1.toFixed(1) + ' ' + yi1.toFixed(1) + ' Z';
+      s += '<path d="' + d + '" fill="' + col + '" stroke="' + canvas + '" stroke-width="1.5"><title>' + XB.esc(XB.catCn(c.c)) + ' ' + (frac * 100).toFixed(1) + '%</title></path>';
+      ang = a1;
+    });
+    s += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="11" fill="' + mute + '">本月支出</text>';
+    s += '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="15" font-weight="600" fill="' + ink + '">' + XB.money0(total) + '</text>';
+    document.getElementById('dash-donut').innerHTML = s + '</svg>';
+
+    var leg = cats.slice(0, 6).map(function (c) {
+      return '<span><i style="background:' + colorOf[c.c] + '"></i>' + XB.esc(XB.catCn(c.c)) + ' ' + (total ? (c.v / total * 100).toFixed(0) : 0) + '%</span>';
+    }).join('');
+    document.getElementById('dash-donut-legend').innerHTML = leg || '<span style="color:var(--faint)">本月暂无支出</span>';
+  }
+
+  /* ---------- 分类 TOP5 横向榜 ---------- */
+  function catRank(cats, total, colorOf) {
+    var top = cats.slice(0, 5);
+    if (!top.length) { document.getElementById('dash-cats').innerHTML = '<div class="cat-empty">本月暂无支出</div>'; return; }
+    var mx = top[0].v;
+    document.getElementById('dash-cats').innerHTML = top.map(function (c) {
+      return '<div class="cr-row">' +
+        '<span class="cr-name">' + XB.esc(XB.catCn(c.c)) + '</span>' +
+        '<span class="cr-bar"><i style="width:' + (c.v / mx * 100).toFixed(1) + '%;background:' + colorOf[c.c] + '"></i></span>' +
+        '<span class="cr-amt num">' + XB.money0(c.v) + '</span></div>';
+    }).join('');
+  }
+
+  /* ---------- 消费洞察 ---------- */
+  function insight(exp, expSum, rows) {
+    var maxOne = exp.reduce(function (m, x) { return x.a > m ? x.a : m; }, 0);
+    var merCnt = {};
+    exp.forEach(function (x) { var m = (x.m || x.r || '未记录').trim(); merCnt[m] = (merCnt[m] || 0) + 1; });
+    var topMer = Object.keys(merCnt).sort(function (a, b) { return merCnt[b] - merCnt[a]; })[0] || '—';
+    var avgTicket = exp.length ? expSum / exp.length : 0;
+    var dSum = {};
+    exp.forEach(function (x) { var k = XB.dayKey(x.t); dSum[k] = (dSum[k] || 0) + x.a; });
+    var topDayK = Object.keys(dSum).sort(function (a, b) { return dSum[b] - dSum[a]; })[0];
+    var topDay = topDayK ? parseInt(topDayK.slice(5, 7), 10) + '月' + parseInt(topDayK.slice(8, 10), 10) + '日' : '—';
+    var data = [
+      ['最大单笔', XB.money0(maxOne)],
+      ['最常商户', topMer.length > 8 ? topMer.slice(0, 8) + '…' : topMer],
+      ['平均客单价', XB.money0(avgTicket)],
+      ['消费最多日', topDay]
+    ];
+    document.getElementById('dash-insight').innerHTML = data.map(function (d) {
+      return '<div class="insight-row"><span>' + d[0] + '</span><b class="num">' + XB.esc(d[1]) + '</b></div>';
+    }).join('');
+  }
+
+  /* ---------- 消费热力日历（近 26 周） ---------- */
+  function heatMap(arr, max) {
+    var dayMap = {};
+    arr.forEach(function (x) { if (x.y === 0) { var k = XB.dayKey(x.t); dayMap[k] = (dayMap[k] || 0) + x.a; } });
+    var last = XB.d(max);
+    var endDate = Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), last.getUTCDate());
+    var endDow = new Date(endDate).getUTCDay();
+    var endAligned = endDate + (6 - endDow) * 86400000;
+    var startAligned = endAligned - (26 * 7 - 1) * 86400000;
+    var cells = [], mx = 0;
+    for (var i = 0; i < 26 * 7; i++) {
+      var ms = startAligned + i * 86400000 - XB.TZ;
+      var k = XB.ymd(ms), v = dayMap[k] || 0;
+      if (v > mx) mx = v;
+      cells.push({ k: k, v: v });
+    }
+    /* 5 档色阶：冷靛蓝 → 紫 → 品红 → 暖橙，消费越高越暖 */
+    var heat = [cssVar('--heat-1'), cssVar('--heat-2'), cssVar('--heat-3'), cssVar('--heat-4'), cssVar('--heat-5')];
+    var s = '<svg class="heat-svg" viewBox="0 0 312 84" preserveAspectRatio="xMinYMid meet" role="img" aria-label="近半年每日消费热力">';
+    cells.forEach(function (c, i) {
+      var col = Math.floor(i / 7), row = i % 7;
+      var lv = c.v <= 0 ? 0 : Math.min(4, 1 + Math.floor(4 * c.v / mx));
+      var lbl = parseInt(c.k.slice(5, 7), 10) + '月' + parseInt(c.k.slice(8, 10), 10) + '日';
+      s += '<rect x="' + (col * 12) + '" y="' + (row * 12) + '" width="10" height="10" rx="2.2" fill="' + heat[lv] + '"><title>' + lbl + ' ¥' + XB.i18n2(c.v) + '</title></rect>';
+    });
+    document.getElementById('dash-heat').innerHTML = s + '</svg>';
+    var sc = '';
+    for (var j = 0; j < 5; j++) sc += '<i style="background:' + heat[j] + '"></i>';
+    document.getElementById('heat-scale').innerHTML = sc;
+  }
+
   function monthTitle(ms) {
     var x = XB.d(ms);
     var y = x.getUTCFullYear(), nowY = XB.d(Date.now()).getUTCFullYear();
     return (y !== nowY ? y + '年' : '') + (x.getUTCMonth() + 1) + '月账单';
   }
-
-  /* 'YYYY-MM' → 该月月中时间戳（仅用于空月份标题显示） */
   function ymKeyToMs(key) {
     return Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 15) - XB.TZ;
   }
@@ -159,33 +356,17 @@
   document.getElementById('month-prev').addEventListener('click', function () { monthOffset--; render(); });
   document.getElementById('month-next').addEventListener('click', function () { if (monthOffset < 0) { monthOffset++; render(); } });
 
-  function rowHtml(x) {
+  function rowHtml(x, colorOf) {
     var t = XB.titleParts(x);
-    var sub = XB.timeOf(x.t) + ' | ' + t.secondary;
-    return '<div class="day-item">' +
+    var c = x.y === 1 ? cssVar('--income') : (colorOf[x.c] || cssVar('--accent'));
+    return '<div class="day-item" style="--cat-c:' + c + '">' +
       '<span class="cat-icon">' + XB.catIcon(x.c) + '</span>' +
-      '<div class="info"><span class="nm">' + XB.esc(t.primary) + '</span><span class="sub">' + XB.esc(sub) + '</span></div>' +
+      '<div class="info">' +
+        '<span class="nm">' + XB.esc(t.primary) + '</span>' +
+        '<span class="sub"><span class="tm">' + XB.timeOf(x.t) + '</span><span class="mer">' + XB.esc(t.secondary) + '</span></span>' +
+      '</div>' +
       '<span class="amt ' + (x.y === 1 ? 'inc' : 'exp') + '">' + (x.y === 1 ? '+' : '−') + XB.money(x.a) + '</span>' +
       '</div>';
-  }
-
-  function sparkline(items) {
-    var W = 400, H = 76, pad = 6;
-    var dt = XB.d(items[0].t);
-    var daysInMonth = new Date(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0).getUTCDate();
-    var vals = new Array(daysInMonth).fill(0);
-    items.forEach(function (x) { if (x.y === 0) vals[XB.d(x.t).getUTCDate() - 1] += x.a; });
-    var mx = XB.niceMax(Math.max.apply(null, vals));
-    var bw = (W - pad * 2) / daysInMonth;
-    var acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#533afd';
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img">';
-    vals.forEach(function (v, i) {
-      var h = Math.max(v > 0 ? 2 : 0, (H - pad * 2) * v / mx);
-      s += '<rect x="' + (pad + i * bw).toFixed(1) + '" y="' + (H - pad - h).toFixed(1) +
-        '" width="' + Math.max(1.5, bw - 1).toFixed(1) + '" height="' + h.toFixed(1) +
-        '" rx="1" fill="' + acc + '" opacity="' + (v > 0 ? '.8' : '.12') + '"><title>' + (i + 1) + '日: ¥' + XB.i18n2(v) + '</title></rect>';
-    });
-    return s + '</svg>';
   }
 })();
 </script>

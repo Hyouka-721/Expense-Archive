@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=16">
+<link rel="stylesheet" href="expense.css?v=17">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -76,7 +76,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="expense.html">查看账单明细 →</a></div>
 </footer>
 
-<script src="shared.js?v=16"></script>
+<script src="shared.js?v=17"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, openCat: null, hoverCat: null };
@@ -178,13 +178,7 @@
   /* 配色：色相彼此拉开，浅色 / 深色各一套。
      顺序按「相邻即异色」排 —— 最大块用品牌靛蓝，紧跟的次块换成珊瑚橙等高对比色，
      避免出现「91% 和 8% 长得一样」的情况。 */
-  function pal() {
-    return document.documentElement.dataset.theme === 'cinema'
-      ? ['#8b7cff', '#ff8a5c', '#3ec9b5', '#f26fb5', '#6aa6ff', '#f0b429',
-         '#b18bfa', '#4ade80', '#fb7185', '#38bdf8', '#c9a06a', '#94a3b8']
-      : ['#4f3ff0', '#ff6a3d', '#0f9b8e', '#e0409a', '#3d7ee8', '#c98a12',
-         '#8a4fe0', '#2f9e4f', '#d94f6e', '#0e8fa8', '#8a6a3f', '#7d879c'];
-  }
+  function pal() { return XB.pal(); }
 
   function trendChart(v) {
     var vals = v.vals, n = v.n, W = 720, H = 260, left = 48, top = 14, pw = W - left - 16, ph = H - top - 42;

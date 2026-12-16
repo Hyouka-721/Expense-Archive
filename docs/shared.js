@@ -49,6 +49,16 @@
   };
   function catCn(c) { return CAT_CN[c] || c || '未分类'; }
 
+  /* 分类色板：三页共用，保证同一分类在首页/明细/分析颜色一致。
+     色相彼此拉开，顺序「相邻即异色」；浅色/深色各一套。 */
+  function pal() {
+    return document.documentElement.dataset.theme === 'cinema'
+      ? ['#8b7cff', '#ff8a5c', '#3ec9b5', '#f26fb5', '#6aa6ff', '#f0b429',
+         '#b18bfa', '#4ade80', '#fb7185', '#38bdf8', '#c9a06a', '#94a3b8']
+      : ['#4f3ff0', '#ff6a3d', '#0f9b8e', '#e0409a', '#3d7ee8', '#c98a12',
+         '#8a4fe0', '#2f9e4f', '#d94f6e', '#0e8fa8', '#8a6a3f', '#7d879c'];
+  }
+
   /* 线性图标（Lucide 风格，内联 SVG，零依赖） */
   var ICONS = {
     meals: '<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 0-3 2-3 5v3h6V8c0-3-1-5-3-5zM17 11v10"/>',
@@ -348,7 +358,7 @@
     TZ: TZ, d: d, pad: pad, ymd: ymd, ymKey: ymKey, dayKey: dayKey, ymLabel: ymLabel,
     monthShort: monthShort, dayLabel: dayLabel, timeOf: timeOf, yearOf: yearOf, weekday: weekday,
     i18n: i18n, i18n2: i18n2, money: money, money0: money0, esc: esc, niceMax: niceMax,
-    CAT_CN: CAT_CN, catCn: catCn, catIcon: catIcon, load: load, loadError: loadError,
+    CAT_CN: CAT_CN, catCn: catCn, catIcon: catIcon, pal: pal, load: load, loadError: loadError,
     initTheme: initTheme, groupByMonth: groupByMonth, sum: sum, groupByDay: groupByDay,
     titleParts: titleParts, periodKeys: periodKeys, periodView: periodView
   };

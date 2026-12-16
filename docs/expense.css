@@ -25,6 +25,18 @@
   --accent-deep: #4434d4;
   --accent-wash: rgba(83, 58, 253, .075);
   --accent-ring: rgba(83, 58, 253, .22);
+  /* 数据维度色：6 个维度各有稳定语义色，浅色主题 */
+  --dim-1: #4f3ff0;  /* 靛蓝 · 笔数 */
+  --dim-2: #e0409a;  /* 品红 · 支出 */
+  --dim-3: #0f9b8e;  /* 青绿 · 收入 */
+  --dim-4: #8a4fe0;  /* 紫 · 日均 */
+  --dim-5: #d97706;  /* 琥珀 · 今日支出 */
+  --dim-6: #0e8fa8;  /* 青蓝 · 今日收入 */
+  --heat-1: rgba(79, 63, 240, .14);
+  --heat-2: #6c5cf5;
+  --heat-3: #9b5de5;
+  --heat-4: #e0409a;
+  --heat-5: #f97316;
   --expense: #d81b60;
   --income: #0f9d76;
   --on-accent: #ffffff;
@@ -58,6 +70,18 @@
   --accent-deep: #6d5ce0;
   --accent-wash: rgba(139, 124, 255, .13);
   --accent-ring: rgba(139, 124, 255, .28);
+  /* 数据维度色：深色主题（影院黑下提亮保对比） */
+  --dim-1: #8b7cff;
+  --dim-2: #f26fb5;
+  --dim-3: #3ec9b5;
+  --dim-4: #b18bfa;
+  --dim-5: #f0b429;
+  --dim-6: #38bdf8;
+  --heat-1: rgba(139, 124, 255, .18);
+  --heat-2: #6d5ce0;
+  --heat-3: #a855e8;
+  --heat-4: #f26fb5;
+  --heat-5: #fb923c;
   --expense: #ff6b9d;
   --income: #34d399;
   --on-accent: #0a1020;
@@ -673,8 +697,8 @@ button { cursor: pointer; }
 
 .day-item {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 130px;
-  align-items: center; gap: 14px;
+  grid-template-columns: 40px minmax(150px, 1.05fr) 62px minmax(180px, 1fr) 130px;
+  align-items: center; gap: 16px;
   padding: 13px 20px;
   border-bottom: 1px solid var(--hairline);
   transition: background var(--t) var(--ease);
@@ -691,9 +715,12 @@ button { cursor: pointer; }
   color: var(--accent);
 }
 .cat-icon svg { width: 19px; height: 19px; }
-.day-item .info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+/* 宽屏：info/sub 透明化，让 nm / 时间 / 商家直接成为 grid 列，纵向对齐 */
+.day-item .info { min-width: 0; display: contents; }
+.day-item .sub { display: contents; }
 .day-item .nm { font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.day-item .sub { font-size: 12px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-item .tm { font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-item .mer { font-size: 12px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .day-item .amt {
   text-align: right; font-size: 15px; font-weight: 600;
   font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
@@ -907,4 +934,221 @@ button { cursor: pointer; }
   .st-bill { grid-template-columns: 36px minmax(0,1fr) auto; }
   .stat-pair { gap: 24px; }
   .chart-card { padding: 18px; }
+}
+
+
+/* ============================================================
+   Dashboard Home（2026-12-16，v17）
+   目标：消除大面积空白，用高密度信息层填满视线。
+   全宽铺开 / hero 大数字 / 6 格 KPI / 趋势主图+环图 /
+   热力日历+分类榜+洞察 / 账单分类色条。全部走 CSS 变量适配双主题。
+   ============================================================ */
+
+/* 首页全宽容器：宽屏两侧不再空 */
+.page-dash { max-width: 1500px; padding-top: 22px; }
+
+/* ---- ① Hero 核心大数字带 ---- */
+.dash-hero {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 28px; align-items: end;
+  padding: 30px 32px 26px;
+  margin-bottom: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background-image: var(--mesh);
+  background-color: var(--canvas);
+  background-repeat: no-repeat;
+  box-shadow: var(--shadow-1);
+}
+.dash-hero .eyebrow { margin-bottom: 12px; }
+.dash-hero-label { font-size: 14px; color: var(--mute); margin-bottom: 2px; }
+.dash-hero-num {
+  font-size: clamp(40px, 5.4vw, 68px); font-weight: 500;
+  letter-spacing: -.03em; line-height: 1.06; color: var(--ink);
+}
+.dash-hero-sub {
+  margin-top: 12px; font-size: 13px; color: var(--mute);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.dash-hero-sub .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--hairline-strong); }
+.dash-hero-side {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px; background: var(--hairline);
+  border: 1px solid var(--hairline); border-radius: var(--r-md); overflow: hidden;
+}
+.dash-side-cell { background: var(--canvas); padding: 16px 14px; min-width: 0; }
+.dash-side-l { font-size: 11px; color: var(--mute); margin-bottom: 7px; white-space: nowrap; }
+.dash-side-cell:nth-child(1) .dash-side-v { color: var(--dim-3); }
+.dash-side-cell:nth-child(2) .dash-side-v { color: var(--dim-1); }
+.dash-side-cell:nth-child(3) .dash-side-v { color: var(--dim-5); }
+.dash-side-v { font-size: clamp(16px, 1.8vw, 22px); font-weight: 500; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+
+/* ---- ② 6 格 KPI 带 ---- */
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px; background: var(--hairline);
+  border: 1px solid var(--hairline); border-radius: var(--r-lg);
+  overflow: hidden; margin-bottom: 16px; box-shadow: var(--shadow-1);
+}
+.kpi-strip .kpi-cell { background: var(--canvas); padding: 16px 18px; position: relative; overflow: hidden; }
+.kpi-strip .kpi-cell::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--kc, var(--accent)); }
+.kpi-strip .kpi-cell .l { font-size: 12px; color: var(--mute); margin-bottom: 8px; }
+.kpi-strip .kpi-cell .v { font-size: clamp(18px, 2vw, 25px); font-weight: 500; letter-spacing: -.02em; color: var(--kc, var(--ink)); white-space: nowrap; }
+.kpi-strip .kpi-cell:nth-child(1) { --kc: var(--dim-2); }  /* 本月支出 · 品红 */
+.kpi-strip .kpi-cell:nth-child(2) { --kc: var(--dim-3); }  /* 本月收入 · 青绿 */
+.kpi-strip .kpi-cell:nth-child(3) { --kc: var(--dim-1); }  /* 本月笔数 · 靛蓝 */
+.kpi-strip .kpi-cell:nth-child(4) { --kc: var(--dim-4); }  /* 本月日均 · 紫 */
+.kpi-strip .kpi-cell:nth-child(5) { --kc: var(--dim-5); }  /* 今日支出 · 琥珀 */
+.kpi-strip .kpi-cell:nth-child(6) { --kc: var(--dim-6); }  /* 今日收入 · 青蓝 */
+
+/* ---- ③④ 网格 ---- */
+.dash-grid-2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; margin-bottom: 16px; }
+.dash-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.dash-card {
+  background: var(--canvas); border: 1px solid var(--hairline);
+  border-radius: var(--r-lg); padding: 18px 20px 20px;
+  box-shadow: var(--shadow-1); min-width: 0;
+}
+.dash-card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.dash-card-h h3 {
+  margin: 0; font-size: 14px; font-weight: 600; color: var(--ink);
+  display: flex; align-items: center; gap: 8px;
+}
+.dash-card-h h3::before { content: ''; width: 3px; height: 13px; border-radius: 2px; background: var(--hc, var(--accent)); }
+.dash-grid-2 .dash-card:nth-child(1) { --hc: var(--dim-1); }
+.dash-grid-2 .dash-card:nth-child(2) { --hc: var(--dim-2); }
+.dash-grid-3 .dash-card:nth-child(1) { --hc: var(--dim-5); }
+.dash-grid-3 .dash-card:nth-child(2) { --hc: var(--dim-4); }
+.dash-grid-3 .dash-card:nth-child(3) { --hc: var(--dim-3); }
+.dash-card-h .hint { font-size: 11px; color: var(--faint); white-space: nowrap; }
+#dash-trend svg { display: block; width: 100%; height: auto; }
+
+/* 环图 + 图例 */
+.donut-line { display: flex; align-items: center; gap: 14px; }
+#dash-donut { flex: 0 0 auto; }
+#dash-donut svg { display: block; width: 152px; height: 152px; }
+.donut-legend { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 10px; }
+.donut-legend span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.donut-legend i { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
+
+/* 热力日历 */
+.heat-svg { display: block; width: 100%; height: auto; }
+.heat-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--faint); }
+.heat-scale { display: inline-flex; gap: 3px; }
+.heat-scale i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+/* 分类 TOP5 */
+.cr-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 74px; align-items: center; gap: 9px; margin-bottom: 11px; }
+.cr-row:last-child { margin-bottom: 0; }
+.cr-name { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-bar { height: 7px; border-radius: 4px; background: var(--canvas-soft); overflow: hidden; }
+.cr-bar i { display: block; height: 100%; border-radius: 4px; }
+.cr-amt { font-size: 12px; color: var(--ink); text-align: right; white-space: nowrap; }
+.cat-empty { padding: 26px 0; text-align: center; font-size: 12px; color: var(--faint); }
+
+/* 消费洞察 */
+.insight-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--hairline); font-size: 12px;
+}
+.insight-row:last-child { border-bottom: 0; }
+.insight-row span { color: var(--mute); }
+.insight-row b { color: var(--ink); font-weight: 600; font-size: 13px; }
+
+/* 账单行分类色条：打破字墙 */
+.day-item { position: relative; }
+.day-item::before {
+  content: ''; position: absolute; left: 0; top: 10px; bottom: 10px;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--cat-c, transparent);
+}
+.day-item .cat-icon {
+  background: color-mix(in srgb, var(--cat-c, var(--accent)) 12%, var(--canvas));
+  color: var(--cat-c, var(--accent));
+  border-color: color-mix(in srgb, var(--cat-c, var(--accent)) 24%, var(--canvas));
+}
+
+@media (max-width: 1180px) {
+  .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dash-grid-3 { grid-template-columns: 1fr 1fr; }
+  .dash-grid-3 .dash-card:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .dash-hero { grid-template-columns: 1fr; gap: 22px; }
+  .dash-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .page-dash { padding-top: 14px; }
+  .dash-hero { padding: 22px 18px; }
+  .dash-hero-side { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dash-side-cell { padding: 12px 9px; }
+  .dash-side-l { font-size: 10px; }
+  .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-strip .kpi-cell { padding: 13px 12px; }
+  .kpi-strip .kpi-cell .v { font-size: 17px; }
+  .dash-grid-3 { grid-template-columns: 1fr; }
+  .dash-grid-3 .dash-card:first-child { grid-column: auto; }
+  .dash-card { padding: 16px 14px; }
+  #dash-donut svg { width: 128px; height: 128px; }
+  .donut-legend { gap: 7px; }
+  .donut-legend span { font-size: 11px; }
+  .cr-row { grid-template-columns: 46px minmax(0, 1fr) 66px; }
+}
+
+/* 账单行回退：≤1023px（未进入宽屏卡片网格）恢复「商品名 + 时间|商家」两行堆叠 */
+@media (max-width: 1023px) {
+  .day-item { grid-template-columns: 40px minmax(0, 1fr) 130px; }
+  .day-item .info { display: flex; flex-direction: column; gap: 3px; }
+  .day-item .sub { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mute); min-width: 0; }
+  .day-item .tm { flex: 0 0 auto; }
+  .day-item .tm::after { content: '|'; margin-left: 8px; color: var(--faint); }
+}
+
+/* 宽屏：账单区改为「每日一卡、多卡并排」看板，横向由多张日卡填满，单笔日也不留白 */
+@media (min-width: 1024px) {
+  .month-card {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px;
+    padding: 16px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .month-card .month-bar {
+    grid-column: 1 / -1;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-1);
+  }
+  .month-card .day-group {
+    display: block;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-1);
+    overflow: hidden;
+  }
+  .month-card .day-group + .day-group { border-top: 1px solid var(--hairline); }
+  .month-card .home-day-head {
+    padding: 12px 16px 10px;
+    background: var(--canvas-soft);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .month-card .day-item {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 10px; padding: 10px 16px;
+  }
+  .month-card .day-item::before { top: 7px; bottom: 7px; border-radius: 3px 0 0 3px; }
+  .month-card .day-item .info { display: flex; flex-direction: column; gap: 3px; }
+  .month-card .day-item .sub { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+  .month-card .day-item .tm::after { content: ' ·'; color: var(--faint); }
+  .month-card .day-item .nm { font-size: 13px; }
+  .month-card .day-item .amt { font-size: 14px; }
+}
+@media (min-width: 1600px) {
+  .month-card { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
