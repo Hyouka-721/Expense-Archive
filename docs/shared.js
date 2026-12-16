@@ -23,8 +23,8 @@
   /* ---------- 数字 ---------- */
   function i18n(n) { return Number(n).toLocaleString('zh-CN'); }
   function i18n2(v) { return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function money(v) { return '¥' + i18n2(v); }
-  function money0(v) { return '¥' + i18n(Math.round(v)); }
+  function money(v) { return '¥ ' + Number(v).toFixed(2); }
+  function money0(v) { return '¥ ' + Math.round(Number(v)); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');

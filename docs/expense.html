@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=19">
+<link rel="stylesheet" href="expense.css?v=20">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -73,7 +73,7 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="analysis.html">查看账单分析 →</a></div>
 </footer>
 
-<script src="shared.js?v=19"></script>
+<script src="shared.js?v=20"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, search: '', cat: '' };
@@ -158,14 +158,14 @@
           var de = XB.sum(rows, 'exp'), din = XB.sum(rows, 'inc');
           return '<div class="day-group"><div class="home-day-head">' +
             '<span class="d">' + XB.dayLabel(rows[0].t) + '<i class="wd">周' + XB.weekday(rows[0].t) + '</i></span>' +
-            '<span class="sums">支出 <b>¥' + XB.i18n2(de) + '</b>' +
-              (din > 0 ? '　收入 <b>¥' + XB.i18n2(din) + '</b>' : '') + '</span></div>' +
+            '<span class="sums">支出 <b>' + XB.money(de) + '</b>' +
+              (din > 0 ? '　　收入 <b>' + XB.money(din) + '</b>' : '') + '</span></div>' +
             rows.map(rowHtml).join('') + '</div>';
         }).join('');
         return '<div class="month-card"><div class="month-bar">' +
           '<div class="mb-title">' + XB.ymLabel(mrows[0].t) + '</div>' +
-          '<div class="mb-stat"><span class="lb">支出</span><b class="num">¥' + XB.i18n2(me) + '</b></div>' +
-          '<div class="mb-stat"><span class="lb">收入</span><b class="num' + (minc > 0 ? ' inc' : '') + '">¥' + XB.i18n2(minc) + '</b></div>' +
+          '<div class="mb-stat"><span class="lb">支出</span><b class="num">' + XB.money(me) + '</b></div>' +
+          '<div class="mb-stat"><span class="lb">收入</span><b class="num' + (minc > 0 ? ' inc' : '') + '">' + XB.money(minc) + '</b></div>' +
           '<div class="mb-count">共 ' + mrows.length + ' 笔</div>' +
           '</div>' + days + '</div>';
       }).join('');
@@ -176,7 +176,7 @@
         var e = XB.sum(rows, 'exp'), inc = XB.sum(rows, 'inc');
         return '<div class="day-card"><div class="day-head">' +
           '<span class="d">' + XB.dayLabel(rows[0].t) + '　周' + XB.weekday(rows[0].t) + '</span>' +
-          '<span class="sums">支出 <b>¥' + XB.i18n2(e) + '</b>　收入 <b>¥' + XB.i18n2(inc) + '</b></span></div>' +
+          '<span class="sums">支出 <b>' + XB.money(e) + '</b>　收入 <b>' + XB.money(inc) + '</b></span></div>' +
           rows.map(rowHtml).join('') + '</div>';
       }).join('');
     }
