@@ -1298,3 +1298,59 @@ button { cursor: pointer; }
   .page-wide { padding-top: 14px; }
   .page-wide > .dash-hero.hero-sub { padding: 22px 18px; }
 }
+
+/* ============================================================
+   v25 — 子页 hero 三栏并排：金额 / 切换栏 / 统计格
+   行1 三栏导航（三页同高不变）；行2 三列并排并垂直居中，
+   使切换栏与 ¥金额 水平对齐；切换栏内 收支→周月年→月份+筛选 下沉
+   ============================================================ */
+/* hero 改回单列：head 与 hero-body 各占整行 */
+.page-wide > .dash-hero.hero-sub {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0; align-items: stretch;
+}
+.page-wide > .dash-hero.hero-sub > .dash-hero-head { grid-column: 1; }
+
+/* 三栏主体：垂直居中让切换栏与金额数字水平对齐 */
+.hero-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 24px; align-items: center;
+}
+.hero-body .dash-hero-main { display: block; min-width: 0; }
+
+/* 返回箭头并入金额标题行（与金额标签同一行，不额外撑高） */
+.dash-hero-titlerow { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.dash-hero-titlerow .back {
+  width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center;
+  color: var(--mute); border-radius: var(--r-sm); text-decoration: none;
+  transition: color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.dash-hero-titlerow .back:hover { color: var(--accent); background: var(--canvas-soft); }
+.dash-hero-titlerow .back svg { width: 15px; height: 15px; }
+.hero-body .dash-hero-label { margin: 0; }
+
+/* 切换栏：垂直堆叠、左对齐，整体与金额水平带对齐 */
+.hero-controls {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 9px; min-width: 0;
+}
+.hero-controls .income-tabs { justify-content: flex-start; gap: 24px; }
+.hero-controls .seg.period { align-self: flex-start; }
+.hero-controls .period-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* 统计格：min-width 0 防溢出 */
+.hero-body .dash-hero-side { min-width: 0; }
+
+/* 中等屏：统计格移到整行，金额与切换栏并排 */
+@media (max-width: 1100px) {
+  .hero-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px 24px; }
+  .hero-body .dash-hero-side { grid-column: 1 / -1; }
+}
+/* 窄屏：全单列，切换栏保持左对齐 */
+@media (max-width: 640px) {
+  .hero-body { grid-template-columns: 1fr; gap: 14px; }
+  .hero-body .dash-hero-side { grid-column: 1; }
+  .hero-controls { gap: 8px; }
+  .hero-controls .income-tabs { gap: 20px; }
+}

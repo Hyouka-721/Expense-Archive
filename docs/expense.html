@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=24">
+<link rel="stylesheet" href="expense.css?v=25">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -19,9 +19,9 @@
 <body>
 
 <div class="page page-wide">
-  <!-- ① Hero 大数字带：mesh 氛围 + 跨页轻导航 + 收支工具条 + 周期筛选 + 3 小格
-       三页顶部结构统一：page-switch 在 hero 第一行，与首页同高；
-       收支 tab 水平居中，周期筛选紧随其下；主题按钮移至页脚 -->
+  <!-- ① Hero 大数字带：mesh 氛围 + 跨页轻导航 + 三栏并排（金额/切换/统计）
+       行1 三栏导航（与首页同高）；行2 左=金额、中=切换栏、右=统计格；
+       切换栏内顺序：支出收入 → 周月年汇总 → 月份切换+筛选（下沉一行） -->
   <div class="dash-hero hero-sub">
     <div class="dash-hero-head">
       <div class="eyebrow">TRANSACTION LEDGER</div>
@@ -31,40 +31,46 @@
         <a href="analysis.html">分析</a>
       </nav>
     </div>
-    <div class="hero-toolbar">
-      <a class="back" href="index.html" aria-label="返回首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
-      <div class="income-tabs" role="group" aria-label="收支筛选">
-        <button type="button" class="is-on" data-kind="exp" aria-pressed="true">支出</button>
-        <button type="button" data-kind="inc" aria-pressed="false">收入</button>
+    <div class="hero-body">
+      <!-- 左：金额区（返回箭头并入金额标题行，避免额外撑高影响对齐） -->
+      <div class="dash-hero-main">
+        <div class="dash-hero-titlerow">
+          <a class="back" href="index.html" aria-label="返回首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+          <div class="dash-hero-label" id="hero-label">本期支出</div>
+        </div>
+        <div class="dash-hero-num num" id="period-total">—</div>
+        <div class="dash-hero-sub" id="hero-sub">—</div>
       </div>
-      <span class="toolbar-spacer" aria-hidden="true"></span>
-    </div>
-    <div class="period-bar">
-      <div class="seg period" role="group" aria-label="时间粒度">
-        <button type="button" data-period="week" aria-pressed="false">周</button>
-        <button type="button" class="is-on" data-period="month" aria-pressed="true">月</button>
-        <button type="button" data-period="year" aria-pressed="false">年</button>
-        <button type="button" data-period="all" aria-pressed="false">汇总</button>
+      <!-- 中：切换栏（支出收入 / 周月年汇总 / 月份切换+筛选） -->
+      <div class="hero-controls">
+        <div class="income-tabs" role="group" aria-label="收支筛选">
+          <button type="button" class="is-on" data-kind="exp" aria-pressed="true">支出</button>
+          <button type="button" data-kind="inc" aria-pressed="false">收入</button>
+        </div>
+        <div class="seg period" role="group" aria-label="时间粒度">
+          <button type="button" data-period="week" aria-pressed="false">周</button>
+          <button type="button" class="is-on" data-period="month" aria-pressed="true">月</button>
+          <button type="button" data-period="year" aria-pressed="false">年</button>
+          <button type="button" data-period="all" aria-pressed="false">汇总</button>
+        </div>
+        <div class="period-foot">
+          <div class="month-nav">
+            <button type="button" id="prev-month" aria-label="上一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <span class="cur" id="cur-period">—</span>
+            <button type="button" id="next-month" aria-label="下一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <button class="filter-btn" id="filter-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            筛选
+          </button>
+        </div>
       </div>
-      <div class="month-nav">
-        <button type="button" id="prev-month" aria-label="上一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-        <span class="cur" id="cur-period">—</span>
-        <button type="button" id="next-month" aria-label="下一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <!-- 右：统计格 -->
+      <div class="dash-hero-side">
+        <div class="dash-side-cell"><div class="dash-side-l">笔数</div><div class="dash-side-v num" id="period-count">—</div></div>
+        <div class="dash-side-cell"><div class="dash-side-l">日均</div><div class="dash-side-v num" id="hero-avg">—</div></div>
+        <div class="dash-side-cell"><div class="dash-side-l">最大单笔</div><div class="dash-side-v num" id="hero-max">—</div></div>
       </div>
-      <button class="filter-btn" id="filter-btn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        筛选
-      </button>
-    </div>
-    <div class="dash-hero-main">
-      <div class="dash-hero-label" id="hero-label">本期支出</div>
-      <div class="dash-hero-num num" id="period-total">—</div>
-      <div class="dash-hero-sub" id="hero-sub">—</div>
-    </div>
-    <div class="dash-hero-side">
-      <div class="dash-side-cell"><div class="dash-side-l">笔数</div><div class="dash-side-v num" id="period-count">—</div></div>
-      <div class="dash-side-cell"><div class="dash-side-l">日均</div><div class="dash-side-v num" id="hero-avg">—</div></div>
-      <div class="dash-side-cell"><div class="dash-side-l">最大单笔</div><div class="dash-side-v num" id="hero-max">—</div></div>
     </div>
   </div>
 
