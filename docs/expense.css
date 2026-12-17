@@ -1243,14 +1243,27 @@ button { cursor: pointer; }
 .page-wide .day-card { min-width: 0; }
 
 /* ============================================================
-   v23 — 子页收支工具条下沉到 hero 内 page-switch 下方
-   三页顶部结构统一：page-switch 恒在 hero 第一行、同一 y 坐标；
-   返回/收支/主题融入 hero 内轻工具条，切换页面不再跳动
+   v24 — 子页 hero 结构重排
+   行1 三栏导航（三页同高）/ 行2 收支 tab 水平居中 /
+   行3 周期筛选紧随其下 / 行4 大数字 + 统计格；主题按钮移到页脚
    ============================================================ */
+/* 早期同名 .hero-sub（账单副标题）带 margin-top:16px，这里归零；
+   前三行跨整行，最后一行才恢复两列（大字 + 统计格） */
+.page-wide > .dash-hero.hero-sub {
+  margin-top: 0;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  column-gap: 28px;
+  row-gap: 0;
+}
+.page-wide > .dash-hero.hero-sub > .dash-hero-head,
+.page-wide > .dash-hero.hero-sub > .hero-toolbar,
+.page-wide > .dash-hero.hero-sub > .period-bar { grid-column: 1 / -1; }
+
+/* 收支 tab 水平居中：左右等宽列对称，中间列内容居中 */
 .hero-toolbar {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center; gap: 10px;
-  margin-top: 14px;
+  margin: 0 0 12px;
 }
 .hero-toolbar .back {
   justify-self: start;
@@ -1260,14 +1273,27 @@ button { cursor: pointer; }
 }
 .hero-toolbar .back:hover { color: var(--accent); background: var(--canvas-soft); }
 .hero-toolbar .back svg { width: 18px; height: 18px; }
-.hero-toolbar .income-tabs { gap: 26px; }
-.hero-toolbar .icon-btn { justify-self: end; }
-/* 早期 .hero-sub（账单副标题）带 margin-top:16px，dashboard hero 复用同名类，
-   这里归零，确保子页 hero 与首页 hero 顶边严格对齐（三栏导航同 y） */
-.page-wide > .dash-hero.hero-sub { margin-top: 0; }
+.hero-toolbar .income-tabs { justify-self: stretch; gap: 26px; }
+.hero-toolbar .toolbar-spacer { justify-self: end; width: 32px; height: 32px; }
+
+/* 周期筛选条：紧邻收支 tab 下方、大数字与统计格上方，留足间距不拥挤 */
+.page-wide > .dash-hero.hero-sub > .period-bar { margin: 0 0 24px; }
+
+/* 页脚主题按钮：替换原「查看账单明细/分析 →」跨页文字链接 */
+.home-theme {
+  appearance: none; border: 0; background: none; padding: 0;
+  color: var(--mute); font: inherit; font-size: 12px; cursor: pointer;
+  transition: color var(--t) var(--ease);
+}
+.home-theme:hover { color: var(--accent); }
+
+@media (max-width: 860px) {
+  .page-wide > .dash-hero.hero-sub { grid-template-columns: 1fr; }
+}
 @media (max-width: 640px) {
-  .hero-toolbar { grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; margin-top: 12px; }
+  .hero-toolbar { grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; margin-bottom: 10px; }
   .hero-toolbar .income-tabs { gap: 20px; }
+  .page-wide > .dash-hero.hero-sub > .period-bar { margin-bottom: 18px; }
   /* 窄屏与首页 .page-dash(14px)/.dash-hero(22px 18px) 对齐，三栏导航仍同高 */
   .page-wide { padding-top: 14px; }
   .page-wide > .dash-hero.hero-sub { padding: 22px 18px; }
