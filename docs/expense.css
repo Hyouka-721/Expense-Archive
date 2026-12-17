@@ -1330,14 +1330,14 @@ button { cursor: pointer; }
 .dash-hero-titlerow .back svg { width: 15px; height: 15px; }
 .hero-body .dash-hero-label { margin: 0; }
 
-/* 切换栏：垂直堆叠、左对齐，整体与金额水平带对齐 */
+/* 切换栏：垂直堆叠、水平居中，整体与金额水平带对齐 */
 .hero-controls {
-  display: flex; flex-direction: column; align-items: flex-start;
+  display: flex; flex-direction: column; align-items: center;
   gap: 9px; min-width: 0;
 }
-.hero-controls .income-tabs { justify-content: flex-start; gap: 24px; }
-.hero-controls .seg.period { align-self: flex-start; }
-.hero-controls .period-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hero-controls .income-tabs { justify-content: center; gap: 24px; }
+.hero-controls .seg.period { align-self: center; }
+.hero-controls .period-foot { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 
 /* 统计格：min-width 0 防溢出 */
 .hero-body .dash-hero-side { min-width: 0; }
@@ -1347,7 +1347,7 @@ button { cursor: pointer; }
   .hero-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px 24px; }
   .hero-body .dash-hero-side { grid-column: 1 / -1; }
 }
-/* 窄屏：全单列，切换栏保持左对齐 */
+/* 窄屏：全单列，切换栏仍水平居中 */
 @media (max-width: 640px) {
   .hero-body { grid-template-columns: 1fr; gap: 14px; }
   .hero-body .dash-hero-side { grid-column: 1; }
