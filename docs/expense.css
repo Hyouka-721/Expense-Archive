@@ -1201,11 +1201,12 @@ button { cursor: pointer; }
   .page-dash, .page-wide { animation: none; }
 }
 
-/* ---- 明细页 / 分析页：全宽仪表盘容器 ---- */
-.page-wide { max-width: 1500px; padding-top: 8px; }
+/* ---- 明细页 / 分析页：全宽仪表盘容器 ----
+   padding-top 与首页 .page-dash 统一为 22px，让三栏导航在任意页同高 */
+.page-wide { max-width: 1500px; padding-top: 22px; }
 
-/* 子页 hero：复用 .dash-hero 的 mesh/边框/阴影，压缩内边距适配工具栏 */
-.hero-sub { padding: 22px 28px 20px; }
+/* 子页 hero：复用 .dash-hero 全套内边距，与首页 hero 精确对齐 */
+.hero-sub { padding: 30px 32px 26px; }
 .hero-sub .dash-hero-label { margin-top: 6px; }
 
 /* 子页 KPI 带：6 格语义色（与首页同款，值随周期联动） */
@@ -1240,3 +1241,34 @@ button { cursor: pointer; }
 
 /* 明细页日卡宽屏：沿用首页「每日一卡并排」的密度（1024+ 两列，1600+ 三列） */
 .page-wide .day-card { min-width: 0; }
+
+/* ============================================================
+   v23 — 子页收支工具条下沉到 hero 内 page-switch 下方
+   三页顶部结构统一：page-switch 恒在 hero 第一行、同一 y 坐标；
+   返回/收支/主题融入 hero 内轻工具条，切换页面不再跳动
+   ============================================================ */
+.hero-toolbar {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center; gap: 10px;
+  margin-top: 14px;
+}
+.hero-toolbar .back {
+  justify-self: start;
+  width: 32px; height: 32px; display: grid; place-items: center;
+  color: var(--mute); border-radius: var(--r-sm); text-decoration: none;
+  transition: color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.hero-toolbar .back:hover { color: var(--accent); background: var(--canvas-soft); }
+.hero-toolbar .back svg { width: 18px; height: 18px; }
+.hero-toolbar .income-tabs { gap: 26px; }
+.hero-toolbar .icon-btn { justify-self: end; }
+/* 早期 .hero-sub（账单副标题）带 margin-top:16px，dashboard hero 复用同名类，
+   这里归零，确保子页 hero 与首页 hero 顶边严格对齐（三栏导航同 y） */
+.page-wide > .dash-hero.hero-sub { margin-top: 0; }
+@media (max-width: 640px) {
+  .hero-toolbar { grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; margin-top: 12px; }
+  .hero-toolbar .income-tabs { gap: 20px; }
+  /* 窄屏与首页 .page-dash(14px)/.dash-hero(22px 18px) 对齐，三栏导航仍同高 */
+  .page-wide { padding-top: 14px; }
+  .page-wide > .dash-hero.hero-sub { padding: 22px 18px; }
+}

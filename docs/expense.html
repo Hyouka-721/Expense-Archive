@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=22">
+<link rel="stylesheet" href="expense.css?v=23">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -18,21 +18,10 @@
 </head>
 <body>
 
-<header class="appbar">
-  <div class="appbar-in">
-    <a class="back" href="index.html" aria-label="返回首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
-    <div class="income-tabs" role="group" aria-label="收支筛选">
-      <button type="button" class="is-on" data-kind="exp" aria-pressed="true">支出</button>
-      <button type="button" data-kind="inc" aria-pressed="false">收入</button>
-    </div>
-    <div class="right">
-      <button class="icon-btn" id="btn-theme" type="button" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></button>
-    </div>
-  </div>
-</header>
-
 <div class="page page-wide">
-  <!-- ① Hero 大数字带：mesh 氛围 + 跨页轻导航 + 3 小格 -->
+  <!-- ① Hero 大数字带：mesh 氛围 + 跨页轻导航 + 收支工具条 + 3 小格
+       三页顶部结构统一：page-switch 在 hero 第一行，与首页同高；
+       收支切换（含返回/主题）下沉到三栏导航之下，切换页面不再跳动 -->
   <div class="dash-hero hero-sub">
     <div class="dash-hero-main">
       <div class="dash-hero-head">
@@ -42,6 +31,14 @@
           <a class="is-on" href="expense.html" aria-current="page">明细</a>
           <a href="analysis.html">分析</a>
         </nav>
+      </div>
+      <div class="hero-toolbar">
+        <a class="back" href="index.html" aria-label="返回首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <div class="income-tabs" role="group" aria-label="收支筛选">
+          <button type="button" class="is-on" data-kind="exp" aria-pressed="true">支出</button>
+          <button type="button" data-kind="inc" aria-pressed="false">收入</button>
+        </div>
+        <button class="icon-btn" id="btn-theme" type="button" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></button>
       </div>
       <div class="dash-hero-label" id="hero-label">本期支出</div>
       <div class="dash-hero-num num" id="period-total">—</div>
