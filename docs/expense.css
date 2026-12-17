@@ -1170,24 +1170,73 @@ button { cursor: pointer; }
   .month-card { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* 页面导航：补回 v17 重写首页时丢失的明细/分析入口 */
-.dash-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.dash-nav-title { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: .04em; white-space: nowrap; }
-.dash-nav-links {
-  display: flex; align-items: center; gap: 3px; padding: 3px;
-  border: 1px solid var(--hairline); border-radius: 999px;
-  background: var(--canvas-soft);
-}
-.dash-nav-links a {
-  display: inline-block; padding: 7px 18px; border-radius: 999px;
+/* ============================================================
+   v22 — 跨页轻导航融入 hero + 页面切换过渡 + 明细/分析仪表盘化
+   ============================================================ */
+
+/* ---- 跨页轻导航：融入 hero 顶部一行，非独立浮条 ---- */
+.dash-hero-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.dash-hero-head .eyebrow { margin-bottom: 0; }
+.page-switch { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.page-switch a {
+  position: relative; display: inline-block; padding: 5px 13px; border-radius: var(--r-pill);
   font-size: 12px; color: var(--mute); text-decoration: none; white-space: nowrap;
   transition: color var(--t) var(--ease), background var(--t) var(--ease);
 }
-.dash-nav-links a:hover { color: var(--accent); background: var(--canvas); }
-.dash-nav-links a.is-on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-@media (max-width: 640px) {
-  .dash-nav { justify-content: center; }
-  .dash-nav-title { display: none; }
-  .dash-nav-links { width: 100%; justify-content: space-between; }
-  .dash-nav-links a { flex: 1; text-align: center; padding: 8px 4px; }
+.page-switch a:hover { color: var(--accent); background: var(--accent-wash); }
+.page-switch a.is-on { color: var(--accent); font-weight: 600; }
+.page-switch a.is-on::after {
+  content: ''; position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%);
+  width: 14px; height: 2px; border-radius: 2px; background: var(--accent);
 }
+@media (max-width: 640px) {
+  .dash-hero-head { flex-wrap: wrap; gap: 8px; }
+  .page-switch a { padding: 5px 11px; }
+}
+
+/* ---- 页面切换：入场淡入上移，柔和过渡（尊重减少动态偏好）---- */
+@keyframes xbPageIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.page-dash, .page-wide { animation: xbPageIn .5s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  .page-dash, .page-wide { animation: none; }
+}
+
+/* ---- 明细页 / 分析页：全宽仪表盘容器 ---- */
+.page-wide { max-width: 1500px; padding-top: 8px; }
+
+/* 子页 hero：复用 .dash-hero 的 mesh/边框/阴影，压缩内边距适配工具栏 */
+.hero-sub { padding: 22px 28px 20px; }
+.hero-sub .dash-hero-label { margin-top: 6px; }
+
+/* 子页 KPI 带：6 格语义色（与首页同款，值随周期联动） */
+.kpi-strip.sub-kpi { margin-bottom: 16px; }
+
+/* 分析页图表并排网格：趋势占大、结构占小；窄屏堆叠 */
+.chart-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+@media (max-width: 1023px) { .chart-grid { grid-template-columns: 1fr; } }
+
+/* 子页 dash-card：复用圆角/边框/阴影，标题左侧维度色竖条 */
+.chart-grid .dash-card:nth-child(1) { --hc: var(--dim-1); }
+.chart-grid .dash-card:nth-child(2) { --hc: var(--dim-4); }
+/* 结构卡被压到并排窄列：分类行收紧列宽、进度条让位，避免金额列撑破容器 */
+.chart-grid .dash-card .donut-wrap { grid-template-columns: 1fr; gap: 8px; }
+.chart-grid .dash-card #donut-chart svg { max-width: 240px; margin: 0 auto; }
+.chart-grid .dash-card .st-row { grid-template-columns: 26px minmax(0, 1fr) 52px 88px; gap: 8px; padding: 9px 4px; }
+.chart-grid .dash-card .st-amt { font-size: 12px; }
+.dash-card > h3.card-title {
+  margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--ink);
+  display: flex; align-items: center; gap: 8px;
+}
+.dash-card > h3.card-title::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--hc, var(--accent)); }
+
+/* 分析页：让 stat-pair 的两个指标各带维度色 */
+.chart-grid .stat-pair .sp-v:first-child { color: var(--dim-4); }
+.chart-grid .stat-pair .sp-v:last-child { color: var(--dim-5); }
+
+/* 明细页：周期切换条融入 hero 下方，收紧上边距 */
+.page-wide .period-bar { margin: 4px 0 18px; }
+.page-wide .amount-hero { margin: 0 0 18px; }
+.page-wide .dash-hero { margin-bottom: 16px; }
+
+/* 明细页日卡宽屏：沿用首页「每日一卡并排」的密度（1024+ 两列，1600+ 三列） */
+.page-wide .day-card { min-width: 0; }

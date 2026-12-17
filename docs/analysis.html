@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=21">
+<link rel="stylesheet" href="expense.css?v=22">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -31,7 +31,30 @@
   </div>
 </header>
 
-<div class="page">
+<div class="page page-wide">
+
+  <!-- ① Hero 大数字带（mesh 氛围 + 跨页轻导航 + 周期指标小格） -->
+  <div class="dash-hero hero-sub">
+    <div class="dash-hero-main">
+      <div class="dash-hero-head">
+        <div class="eyebrow">ANALYSIS OVERVIEW</div>
+        <nav class="page-switch" aria-label="页面导航">
+          <a href="index.html">总览</a>
+          <a href="expense.html">明细</a>
+          <a class="is-on" href="analysis.html" aria-current="page">分析</a>
+        </nav>
+      </div>
+      <div class="dash-hero-label" id="hero-label">周期支出</div>
+      <div class="dash-hero-num num" id="period-total">—</div>
+      <div class="dash-hero-sub" id="hero-sub">—</div>
+    </div>
+    <div class="dash-hero-side">
+      <div class="dash-side-cell"><div class="dash-side-l">笔数</div><div class="dash-side-v num" id="period-count">—</div></div>
+      <div class="dash-side-cell"><div class="dash-side-l">日均</div><div class="dash-side-v num" id="hero-avg">—</div></div>
+      <div class="dash-side-cell"><div class="dash-side-l">峰值</div><div class="dash-side-v num" id="hero-max">—</div></div>
+    </div>
+  </div>
+
   <div class="period-bar">
     <div class="seg period" role="group" aria-label="时间粒度">
       <button type="button" data-period="week" aria-pressed="false">周</button>
@@ -46,27 +69,32 @@
     </div>
   </div>
 
-  <div class="amount-hero">
-    <div class="big num" id="period-total">—</div>
-    <div class="meta"><div class="count"><b id="period-count">—</b> 条记账</div></div>
+  <!-- ② 6 格 KPI 带（随周期联动，语义色） -->
+  <div class="kpi-strip sub-kpi">
+    <div class="kpi-cell"><div class="l">周期笔数</div><div class="v num" id="k-count">—</div></div>
+    <div class="kpi-cell"><div class="l">日均</div><div class="v num" id="k-avg">—</div></div>
+    <div class="kpi-cell"><div class="l">单期最高</div><div class="v num" id="k-max">—</div></div>
+    <div class="kpi-cell"><div class="l">最大分类</div><div class="v num" id="k-topcat">—</div></div>
+    <div class="kpi-cell"><div class="l">分类数</div><div class="v num" id="k-cats">—</div></div>
+    <div class="kpi-cell"><div class="l">平均单笔</div><div class="v num" id="k-per">—</div></div>
   </div>
 
-  <!-- 每日支出趋势 -->
-  <div class="chart-card">
-    <h3 id="trend-title">每日支出趋势</h3>
-    <div class="stat-pair">
-      <div><div class="sp-v num" id="stat-avg">—</div><div class="sp-l" id="stat-avg-l">日均</div></div>
-      <div><div class="sp-v num" id="stat-max">—</div><div class="sp-l" id="stat-max-l">单日最高</div></div>
+  <!-- ③ 趋势 + 结构 并排卡片 -->
+  <div class="chart-grid">
+    <div class="dash-card">
+      <h3 class="card-title" id="trend-title">每日支出趋势</h3>
+      <div class="stat-pair">
+        <div><div class="sp-v num" id="stat-avg">—</div><div class="sp-l" id="stat-avg-l">日均</div></div>
+        <div><div class="sp-v num" id="stat-max">—</div><div class="sp-l" id="stat-max-l">单日最高</div></div>
+      </div>
+      <div id="trend-chart"></div>
     </div>
-    <div id="trend-chart"></div>
-  </div>
-
-  <!-- 支出结构 -->
-  <div class="chart-card">
-    <h3 id="struct-title">支出结构</h3>
-    <div class="donut-wrap">
-      <div id="donut-chart"></div>
-      <div class="structure-list" id="structure-list"></div>
+    <div class="dash-card">
+      <h3 class="card-title" id="struct-title">支出结构</h3>
+      <div class="donut-wrap">
+        <div id="donut-chart"></div>
+        <div class="structure-list" id="structure-list"></div>
+      </div>
     </div>
   </div>
 
@@ -76,10 +104,11 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="expense.html">查看账单明细 →</a></div>
 </footer>
 
-<script src="shared.js?v=21"></script>
+<script src="shared.js?v=22"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, openCat: null, hoverCat: null };
+  function setText(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
   var listEl = document.getElementById('structure-list');
   var donutEl = document.getElementById('donut-chart');
   XB.initTheme(render);
@@ -100,6 +129,20 @@
     document.getElementById('cur-period').textContent = v.label;
     document.getElementById('trend-title').textContent = (v.unit === 'day' ? '每日' : v.unit === 'month' ? '每月' : '每年') + kindCn + '趋势';
     document.getElementById('struct-title').textContent = kindCn + '结构';
+
+    /* Hero + KPI：随周期联动 */
+    var unitCn = v.unit === 'day' ? '日' : v.unit === 'month' ? '月' : '年';
+    var avgV = total / Math.max(1, v.n), maxV = Math.max.apply(null, v.vals);
+    document.getElementById('hero-label').textContent = v.label + kindCn;
+    document.getElementById('hero-sub').innerHTML =
+      XB.i18n(list.length) + ' 笔记账<span class="dot"></span>' + unitCn + '均 ' + XB.money0(avgV) +
+      '<span class="dot"></span>峰值 ' + XB.money0(maxV);
+    document.getElementById('hero-avg').textContent = XB.money0(avgV);
+    document.getElementById('hero-max').textContent = XB.money0(maxV);
+    setText('k-count', XB.i18n(list.length));
+    setText('k-avg', XB.money(avgV));
+    setText('k-max', XB.money(maxV));
+    setText('k-per', XB.money(total / Math.max(1, list.length)));
     var nextBtn = document.getElementById('next-month');
     nextBtn.disabled = state.offset >= 0 || state.period === 'all';
     nextBtn.style.opacity = nextBtn.disabled ? '.4' : '1';
@@ -122,6 +165,8 @@
     });
     var cats = Object.keys(byCat).map(function (c) { return { name: c, v: byCat[c] }; })
       .sort(function (a, b) { return b.v.amount - a.v.amount; });
+    setText('k-topcat', cats.length ? cats[0].name : '—');
+    setText('k-cats', XB.i18n(cats.length));
     var p = pal();
     donutEl.innerHTML = donut(cats, total);
     listEl.innerHTML = cats.map(function (c, i) {

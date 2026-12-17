@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=21">
+<link rel="stylesheet" href="expense.css?v=22">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -31,7 +31,29 @@
   </div>
 </header>
 
-<div class="page">
+<div class="page page-wide">
+  <!-- ① Hero 大数字带：mesh 氛围 + 跨页轻导航 + 3 小格 -->
+  <div class="dash-hero hero-sub">
+    <div class="dash-hero-main">
+      <div class="dash-hero-head">
+        <div class="eyebrow">TRANSACTION LEDGER</div>
+        <nav class="page-switch" aria-label="页面导航">
+          <a href="index.html">总览</a>
+          <a class="is-on" href="expense.html" aria-current="page">明细</a>
+          <a href="analysis.html">分析</a>
+        </nav>
+      </div>
+      <div class="dash-hero-label" id="hero-label">本期支出</div>
+      <div class="dash-hero-num num" id="period-total">—</div>
+      <div class="dash-hero-sub" id="hero-sub">—</div>
+    </div>
+    <div class="dash-hero-side">
+      <div class="dash-side-cell"><div class="dash-side-l">笔数</div><div class="dash-side-v num" id="period-count">—</div></div>
+      <div class="dash-side-cell"><div class="dash-side-l">日均</div><div class="dash-side-v num" id="hero-avg">—</div></div>
+      <div class="dash-side-cell"><div class="dash-side-l">最大单笔</div><div class="dash-side-v num" id="hero-max">—</div></div>
+    </div>
+  </div>
+
   <div class="period-bar">
     <div class="seg period" role="group" aria-label="时间粒度">
       <button type="button" data-period="week" aria-pressed="false">周</button>
@@ -44,17 +66,20 @@
       <span class="cur" id="cur-period">—</span>
       <button type="button" id="next-month" aria-label="下一个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
+    <button class="filter-btn" id="filter-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      筛选
+    </button>
   </div>
 
-  <div class="amount-hero">
-    <div class="big num" id="period-total">—</div>
-    <div class="meta">
-      <div class="count"><b id="period-count">—</b> 条记账</div>
-      <button class="filter-btn" id="filter-btn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        筛选
-      </button>
-    </div>
+  <!-- ② 6 格 KPI 带（随周期联动，语义色） -->
+  <div class="kpi-strip sub-kpi">
+    <div class="kpi-cell"><div class="l">本期支出</div><div class="v num exp" id="k-exp">—</div></div>
+    <div class="kpi-cell"><div class="l">本期收入</div><div class="v num inc" id="k-inc">—</div></div>
+    <div class="kpi-cell"><div class="l">笔数</div><div class="v num" id="k-cnt">—</div></div>
+    <div class="kpi-cell"><div class="l">日均支出</div><div class="v num" id="k-avg">—</div></div>
+    <div class="kpi-cell"><div class="l">最大单笔</div><div class="v num" id="k-max">—</div></div>
+    <div class="kpi-cell"><div class="l">结余</div><div class="v num" id="k-net">—</div></div>
   </div>
 
   <div id="filter-panel" style="display:none;margin-bottom:18px">
@@ -73,10 +98,11 @@
   <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><a href="analysis.html">查看账单分析 →</a></div>
 </footer>
 
-<script src="shared.js?v=21"></script>
+<script src="shared.js?v=22"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, search: '', cat: '' };
+  function text(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
   XB.initTheme(render);
   XB.load(function (data) {
     if (!data) { XB.loadError(); return; }
@@ -137,9 +163,33 @@
     if (!items) return;
     var res = currentItems();
     var total = XB.sum(res.items);
-    document.getElementById('period-total').textContent = XB.money(total);
-    document.getElementById('period-count').textContent = XB.i18n(res.items.length);
+    var expSum = XB.sum(res.items, 'exp'), incSum = XB.sum(res.items, 'inc');
+    var cnt = res.items.length;
+    var dayCnt = XB.groupByDay(res.items).order.length;
+    var maxOne = res.items.reduce(function (m, x) { return x.a > m ? x.a : m; }, 0);
+    document.getElementById('period-total').textContent = XB.money(state.kind === 'inc' ? incSum : expSum);
+    document.getElementById('period-count').textContent = XB.i18n(cnt);
     document.getElementById('cur-period').textContent = res.label;
+
+    /* Hero + KPI：随周期/筛选联动 */
+    var unitFull = state.period === 'day' ? '日' : state.period === 'year' ? '年' : state.period === 'all' ? '期' : '月';
+    var avgV = expSum / Math.max(1, dayCnt);
+    var labelKind = state.kind === 'inc' ? '收入' : '支出';
+    document.getElementById('hero-label').textContent = res.label + labelKind;
+    document.getElementById('hero-sub').innerHTML =
+      XB.i18n(cnt) + ' 笔记账<span class="dot"></span>跨度 ' + XB.i18n(dayCnt) + ' 天' +
+      '<span class="dot"></span>' + unitFull + '均 ' + XB.money0(avgV);
+    text('hero-avg', XB.money0(avgV));
+    text('hero-max', XB.money0(maxOne));
+    text('k-exp', XB.money(expSum));
+    text('k-inc', XB.money(incSum));
+    text('k-cnt', XB.i18n(cnt));
+    text('k-avg', XB.money(avgV));
+    text('k-max', XB.money(maxOne));
+    var netEl = document.getElementById('k-net');
+    netEl.textContent = XB.money(incSum - expSum);
+    netEl.style.color = (incSum - expSum) >= 0 ? 'var(--income)' : 'var(--expense)';
+
     document.getElementById('prev-month').disabled = state.period === 'all';
     document.getElementById('next-month').disabled = state.offset >= 0 || state.period === 'all';
     document.getElementById('next-month').style.opacity = (state.offset >= 0 || state.period === 'all') ? '.4' : '1';

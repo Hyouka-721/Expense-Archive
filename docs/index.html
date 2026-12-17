@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=21">
+<link rel="stylesheet" href="expense.css?v=22">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载 -->
 <script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
@@ -18,20 +18,18 @@
 
 <div class="page page-dash">
 
-  <!-- ⓪ 页面导航（v17 重写首页时丢失明细/分析入口，此处补回） -->
-  <nav class="dash-nav" aria-label="页面导航">
-    <span class="dash-nav-title">我的账单</span>
-    <div class="dash-nav-links">
-      <a class="is-on" href="index.html" aria-current="page">总览</a>
-      <a href="expense.html">账单明细</a>
-      <a href="analysis.html">账单分析</a>
-    </div>
-  </nav>
-
-  <!-- ① Hero 核心大数字带（Stripe mesh 氛围 + 全宽铺开） -->
+  <!-- ① Hero 核心大数字带（Stripe mesh 氛围 + 全宽铺开）
+       跨页入口作为 hero 内一行轻量分段控件，融入卡片而非独立浮条 -->
   <div class="dash-hero">
     <div class="dash-hero-main">
-      <div class="eyebrow">ALL-TIME OVERVIEW</div>
+      <div class="dash-hero-head">
+        <div class="eyebrow">ALL-TIME OVERVIEW</div>
+        <nav class="page-switch" aria-label="页面导航">
+          <a class="is-on" href="index.html" aria-current="page">总览</a>
+          <a href="expense.html">明细</a>
+          <a href="analysis.html">分析</a>
+        </nav>
+      </div>
       <div class="dash-hero-label">累计支出</div>
       <div class="dash-hero-num num" id="d-hero-num">—</div>
       <div class="dash-hero-sub" id="d-hero-sub">—</div>
@@ -101,7 +99,7 @@
   </div>
 </footer>
 
-<script src="shared.js?v=21"></script>
+<script src="shared.js?v=22"></script>
 <script>
 (function () {
   var items, dashReady = false;
