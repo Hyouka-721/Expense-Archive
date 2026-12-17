@@ -1169,3 +1169,25 @@ button { cursor: pointer; }
 @media (min-width: 1600px) {
   .month-card { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* 页面导航：补回 v17 重写首页时丢失的明细/分析入口 */
+.dash-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.dash-nav-title { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: .04em; white-space: nowrap; }
+.dash-nav-links {
+  display: flex; align-items: center; gap: 3px; padding: 3px;
+  border: 1px solid var(--hairline); border-radius: 999px;
+  background: var(--canvas-soft);
+}
+.dash-nav-links a {
+  display: inline-block; padding: 7px 18px; border-radius: 999px;
+  font-size: 12px; color: var(--mute); text-decoration: none; white-space: nowrap;
+  transition: color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.dash-nav-links a:hover { color: var(--accent); background: var(--canvas); }
+.dash-nav-links a.is-on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+@media (max-width: 640px) {
+  .dash-nav { justify-content: center; }
+  .dash-nav-title { display: none; }
+  .dash-nav-links { width: 100%; justify-content: space-between; }
+  .dash-nav-links a { flex: 1; text-align: center; padding: 8px 4px; }
+}

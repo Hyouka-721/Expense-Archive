@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=20">
+<link rel="stylesheet" href="expense.css?v=21">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载 -->
 <script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
@@ -17,6 +17,16 @@
 <body>
 
 <div class="page page-dash">
+
+  <!-- ⓪ 页面导航（v17 重写首页时丢失明细/分析入口，此处补回） -->
+  <nav class="dash-nav" aria-label="页面导航">
+    <span class="dash-nav-title">我的账单</span>
+    <div class="dash-nav-links">
+      <a class="is-on" href="index.html" aria-current="page">总览</a>
+      <a href="expense.html">账单明细</a>
+      <a href="analysis.html">账单分析</a>
+    </div>
+  </nav>
 
   <!-- ① Hero 核心大数字带（Stripe mesh 氛围 + 全宽铺开） -->
   <div class="dash-hero">
@@ -91,7 +101,7 @@
   </div>
 </footer>
 
-<script src="shared.js?v=20"></script>
+<script src="shared.js?v=21"></script>
 <script>
 (function () {
   var items, dashReady = false;
