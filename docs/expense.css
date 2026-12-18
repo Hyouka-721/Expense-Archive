@@ -1354,3 +1354,22 @@ button { cursor: pointer; }
   .hero-controls { gap: 8px; }
   .hero-controls .income-tabs { gap: 20px; }
 }
+
+/* ============================================================
+   v27 — 子页三栏导航水平居中（首页不动，其导航在左半列右缘已近页面中央）
+   子页 .dash-hero-head 跨整行，原 space-between 把导航推到最右；
+   改为 1fr auto 1fr 三列网格，导航放中列 → 精确页面居中，eyebrow 仍在左
+   ============================================================ */
+.page-wide > .dash-hero.hero-sub > .dash-hero-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+.page-wide > .dash-hero.hero-sub > .dash-hero-head .eyebrow {
+  grid-column: 1; justify-self: start;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.page-wide > .dash-hero.hero-sub > .dash-hero-head .page-switch { grid-column: 2; }
+@media (max-width: 640px) {
+  .page-wide > .dash-hero.hero-sub > .dash-hero-head { column-gap: 6px; }
+}
