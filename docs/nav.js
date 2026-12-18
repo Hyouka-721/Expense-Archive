@@ -54,7 +54,29 @@
     });
   }
 
+  var RANK = { 'index.html': 0, 'expense.html': 1, 'analysis.html': 2 };
+
+  function motionOK() {
+    return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /* 切到「后面的」栏目：新页从右进、旧页往左退；返回时方向反过来 */
   function apply(p) {
+    var forward = (RANK[p] || 0) >= (RANK[current] || 0);
+    var root = document.documentElement;
+    root.style.setProperty('--xb-enter-x', forward ? '18px' : '-18px');
+    root.style.setProperty('--xb-exit-x', forward ? '-12px' : '12px');
+
+    var useVT = typeof document.startViewTransition === 'function' && motionOK();
+    root.classList.add(useVT ? 'nav-vt' : 'nav-fallback');
+    if (useVT) {
+      try { document.startViewTransition(function () { paint(p); }); return; }
+      catch (e) {}   /* 连续快速点击时 VT 可能互斥，退回直接渲染 */
+    }
+    paint(p);
+  }
+
+  function paint(p) {
     current = p;
     var c = cache[p];
     document.body.innerHTML = c.html;

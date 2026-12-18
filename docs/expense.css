@@ -1201,6 +1201,21 @@ button { cursor: pointer; }
   .page-dash, .page-wide { animation: none; }
 }
 
+/* ---- v31 栏目切换过渡：View Transition 双向淡入淡出 + 轻位移 ----
+   方向由 nav.js 写入 --xb-enter-x / --xb-exit-x；不支持 VT 的浏览器走下方 fallback。
+   加了 nav-vt/nav-fallback 后禁用上面的整页入场动画，避免新页淡入两次。 */
+:root { --xb-enter-x: 18px; --xb-exit-x: -12px; }
+::view-transition-old(root) { animation: xb-swap-old 90ms cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(root) { animation: xb-swap-new 210ms cubic-bezier(.2, .75, .25, 1) 40ms both; }
+@keyframes xb-swap-old { to { opacity: 0; transform: translateX(var(--xb-exit-x)); } }
+@keyframes xb-swap-new { from { opacity: 0; transform: translateX(var(--xb-enter-x)); } }
+.nav-vt .page-dash, .nav-vt .page-wide { animation: none; }
+.nav-fallback .page-dash, .nav-fallback .page-wide { animation: xb-swap-new 240ms cubic-bezier(.2, .75, .25, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+  .nav-fallback .page-dash, .nav-fallback .page-wide { animation: none !important; }
+}
+
 /* ---- 明细页 / 分析页：全宽仪表盘容器 ----
    padding-top 与首页 .page-dash 统一为 22px，让三栏导航在任意页同高 */
 .page-wide { max-width: 1500px; padding-top: 22px; }
