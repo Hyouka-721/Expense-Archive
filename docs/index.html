@@ -266,7 +266,7 @@
     var mx = XB.niceMax(Math.max.apply(null, vals));
     var acc = cssVar('--accent'), grid = cssVar('--hairline'), mute = cssVar('--mute');
     var c5 = cssVar('--dim-5');
-    /* ⑥ 月均参考线：12 个月支出的均值，虚线 + 右侧标签 */
+    /* ⑥ 月均参考线：12 个月支出的均值，仅虚线（不显示文字） */
     var avg12 = vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : 0;
     var avgY = top + ph - ph * avg12 / mx;
     var avgColor = cssVar('--dim-4');
@@ -282,7 +282,6 @@
     /* 月均参考线（画在数据下方，避免遮挡折线） */
     if (avg12 > 0) {
       s += '<line x1="' + left + '" y1="' + avgY.toFixed(1) + '" x2="' + (W - 12) + '" y2="' + avgY.toFixed(1) + '" stroke="' + avgColor + '" stroke-width="1.2" stroke-dasharray="6 4" opacity=".75"/>';
-      s += '<text x="' + (W - 14) + '" y="' + (avgY - 5).toFixed(1) + '" text-anchor="end" font-size="10" fill="' + avgColor + '">月均 ' + XB.money0(avg12) + '</text>';
     }
     var slot = pw / Math.max(1, vals.length - 1);
     var pts = vals.map(function (v, i) { return [left + slot * i, top + ph - ph * v / mx, v]; });
@@ -337,9 +336,7 @@
           '<div class="tr-tip-r"><span>支出</span><b class="ex">− ' + XB.money(d.exp) + '</b></div>' +
           '<div class="tr-tip-r"><span>收入</span><b class="in">+ ' + XB.money(d.inc) + '</b></div>' +
           '<div class="tr-tip-r"><span>结余</span><b class="' + (net < 0 ? 'ex' : 'in') + '">' +
-          (net < 0 ? '− ' : '+ ') + XB.money(Math.abs(net)) + '</b></div>' +
-          (avg12 > 0 ? '<div class="tr-tip-r"><span>月均</span><b class="' + (d.exp >= avg12 ? 'ex' : 'in') + '">' +
-          (d.exp >= avg12 ? '高 ' : '低 ') + Math.abs((d.exp - avg12) / avg12 * 100).toFixed(0) + '%</b></div>' : '');
+          (net < 0 ? '− ' : '+ ') + XB.money(Math.abs(net)) + '</b></div>';
         shown = idx;
       }
       var px = d.x / W * r.width, py = d.y / H * r.height;
