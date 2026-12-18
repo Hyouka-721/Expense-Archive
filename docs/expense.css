@@ -1213,7 +1213,7 @@ button { cursor: pointer; }
 .kpi-strip.sub-kpi { margin-bottom: 16px; }
 
 /* 分析页图表并排网格：趋势占大、结构占小；窄屏堆叠 */
-.chart-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+.chart-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
 @media (max-width: 1023px) { .chart-grid { grid-template-columns: 1fr; } }
 
 /* 子页 dash-card：复用圆角/边框/阴影，标题左侧维度色竖条 */
@@ -1372,4 +1372,31 @@ button { cursor: pointer; }
 .page-wide > .dash-hero.hero-sub > .dash-hero-head .page-switch { grid-column: 2; }
 @media (max-width: 640px) {
   .page-wide > .dash-hero.hero-sub > .dash-hero-head { column-gap: 6px; }
+}
+
+/* ============================================================
+   v28 — 分析页「支出结构」环图与图例左右并排
+   宽屏卡片内：左环图(固定 200px) + 右分类列表，垂直居中对齐；
+   chart-grid 列比例改 1.25:1 给结构卡加宽；窄屏(≤1023)回退上下堆叠
+   ============================================================ */
+@media (min-width: 1024px) {
+  .chart-grid .dash-card .donut-wrap {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
+  .chart-grid .dash-card #donut-chart svg {
+    max-width: 200px;
+    margin: 0;
+  }
+  .chart-grid .dash-card .structure-list { margin-top: 0; }
+  /* 并排窄列：图标 / 名称 / 进度条 / 金额+占比，收紧间隙防溢出 */
+  .chart-grid .dash-card .st-row {
+    grid-template-columns: 24px minmax(0, 1fr) 34px 78px;
+    gap: 6px;
+    padding: 8px 2px;
+  }
+  .chart-grid .dash-card .st-row .st-ico { width: 24px; height: 24px; }
+  .chart-grid .dash-card .st-row .st-ico svg { width: 14px; height: 14px; }
+  .chart-grid .dash-card .st-amt { font-size: 11px; }
 }
