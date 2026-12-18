@@ -156,12 +156,16 @@
     return b;
   }
 
+  var memItems = null;   /* 同页栏目切换时复用已解析数据，省掉二次请求与解析 */
+
   function load(cb) {
+    if (memItems) { cb(memItems); return; }
     var done = false;
     var boot = bootSkeleton();
     function finish(items) {
       if (done) return;
       done = true;
+      if (items) memItems = items;
       if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
       cb(items);
     }
