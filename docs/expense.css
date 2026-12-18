@@ -1400,3 +1400,110 @@ button { cursor: pointer; }
   .chart-grid .dash-card .st-row .st-ico svg { width: 14px; height: 14px; }
   .chart-grid .dash-card .st-amt { font-size: 11px; }
 }
+
+/* ============================================================
+   v29 — 参考 Stripe / Mercury / PostHog / Oura 的六项打磨
+   ① KPI 环比涨跌（涨红跌绿）  ③ :focus-visible 焦点环
+   ⑤ 触控目标 ≥44px            ⑦ 卡片扁平化（去阴影 / hairline 分层）
+   ② 搜索框（明细页常驻）      ④ 空状态卡
+   ============================================================ */
+
+/* ① KPI 环比标签：注入在数字下方，涨红跌绿（中国习惯） */
+.kpi-cell .delta {
+  display: inline-flex; align-items: center; gap: 2px;
+  margin-top: 5px; font-size: 11px; font-weight: 500;
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.kpi-cell .delta.up { color: var(--expense); }     /* 涨 = 红 */
+.kpi-cell .delta.down { color: var(--income); }    /* 跌 = 绿 */
+.kpi-cell .delta.flat { color: var(--faint); font-weight: 400; }
+
+/* ③ 全局键盘焦点环：PostHog focus-ring 风格 —— 2px 强调色 + 半透明外圈。
+   仅 :focus-visible 生效，鼠标点击不出现，键盘 Tab 导航清晰可见。 */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible,
+.day-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+/* 已有的更具体规则（.st-row / w-slice / input:focus）自然优先生效，此处不覆盖 */
+
+/* ⑤ 触控目标 ≥44px（Mercury / Stripe）：仅粗糙指针设备生效，
+   不放大桌面端精心调过的视觉尺寸。小图标按钮用伪元素扩热区（不与选中下划线冲突）；
+   文字 tab 用垂直 padding 撑到 44px 高。 */
+@media (pointer: coarse) {
+  /* 小图标按钮：30~32px 视觉，伪元素扩到 44px 点击热区 */
+  .month-nav button,
+  .filter-btn,
+  .section-head button,
+  .hero-toolbar .back { position: relative; }
+  .month-nav button::before,
+  .filter-btn::before,
+  .section-head button::before,
+  .hero-toolbar .back::before {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: 44px; height: 44px; transform: translate(-50%, -50%);
+  }
+  /* 文字 tab / 链接：加垂直 padding 达到 44px 触控高，视觉尺寸基本不变 */
+  .seg button,
+  .income-tabs button,
+  .page-switch a { min-height: 44px; }
+}
+
+/* ⑦ 卡片扁平化（PostHog 细边 / Mercury 填充分层）：
+   去掉 dash-card / kpi-strip 的投影，改靠 hairline 边框 + canvas-soft 分层，
+   顶部彩色竖条保留作为语义色锚点。双主题都适用。 */
+.dash-card,
+.kpi-strip,
+.month-card,
+.day-card {
+  box-shadow: none;
+}
+/* 图表卡用极浅填充分层，与纯白画布拉开，替代阴影的层级信号 */
+.dash-grid-2 .dash-card:nth-child(2),
+.dash-grid-3 .dash-card:nth-child(3) {
+  background: var(--canvas-soft);
+}
+
+/* ② 明细页搜索框常驻：从折叠面板提为 KPI 下方的固定搜索条 */
+.search-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 18px;
+}
+.search-bar .input { flex: 1; min-width: 0; }
+.search-bar .select { flex: 0 0 auto; max-width: 160px; }
+@media (max-width: 640px) {
+  .search-bar { flex-direction: column; align-items: stretch; }
+  .search-bar .select { max-width: none; }
+}
+
+/* ④ 空状态卡（Oura ex-empty-state-card）：图标 + 主文案 + 引导副文案 */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 56px 20px; text-align: center;
+  border: 1px dashed var(--hairline-strong); border-radius: var(--r-lg);
+  background: var(--canvas-soft); color: var(--mute);
+}
+.empty-state .es-ico {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--accent-wash); color: var(--accent); margin-bottom: 4px;
+}
+.empty-state .es-ico svg { width: 22px; height: 22px; }
+.empty-state .es-t { font-size: 14px; font-weight: 600; color: var(--ink); }
+.empty-state .es-s { font-size: 12px; color: var(--mute); }
+.empty-state .es-a {
+  margin-top: 6px; appearance: none; border: 1px solid var(--hairline-strong);
+  background: var(--canvas); color: var(--accent); font-size: 12px;
+  padding: 8px 16px; border-radius: var(--r-pill); cursor: pointer;
+  transition: border-color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.empty-state .es-a:hover { border-color: var(--accent); background: var(--accent-wash); }
+
+/* ⑧ 页脚信息架构（Stripe / PostHog）：数据说明 + 更新时间，两行布局 */
+.foot-in { flex-direction: column; align-items: flex-start; gap: 8px; }
+.foot-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.foot-meta { font-size: 11px; color: var(--faint); line-height: 1.6; }

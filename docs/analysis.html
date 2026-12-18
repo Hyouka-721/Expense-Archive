@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=28">
+<link rel="stylesheet" href="expense.css?v=29">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -103,10 +103,13 @@
 </div>
 
 <footer class="foot">
-  <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><button class="home-theme" id="btn-theme" type="button" aria-label="切换主题">切换主题</button></div>
+  <div class="foot-in">
+    <div class="foot-row"><span id="foot-range">—</span><span class="sep">·</span><button class="home-theme" id="btn-theme" type="button" aria-label="切换主题">切换主题</button></div>
+    <div class="foot-meta" id="foot-meta">数据来源：小布记忆本地账单备份 · 纯静态站点，数据仅存于你的浏览器</div>
+  </div>
 </footer>
 
-<script src="shared.js?v=22"></script>
+<script src="shared.js?v=24"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, openCat: null, hoverCat: null };
@@ -145,6 +148,17 @@
     setText('k-avg', XB.money(avgV));
     setText('k-max', XB.money(maxV));
     setText('k-per', XB.money(total / Math.max(1, list.length)));
+
+    /* ① KPI 环比：本期 vs 上一期（标量指标，涨红跌绿） */
+    var pv = XB.periodView(items, state.kind, state.period, state.offset - 1);
+    var pDays = Math.max(1, pv.n);
+    var pAvg = XB.sum(pv.list) / pDays;
+    XB.setDelta('k-count', list.length, pv.list.length, false);
+    XB.setDelta('k-avg', avgV, pAvg, true);
+    XB.setDelta('k-max', maxV, Math.max.apply(null, pv.vals), true);
+    XB.setDelta('k-per', total / Math.max(1, list.length),
+      XB.sum(pv.list) / Math.max(1, pv.list.length), true);
+
     var nextBtn = document.getElementById('next-month');
     nextBtn.disabled = state.offset >= 0 || state.period === 'all';
     nextBtn.style.opacity = nextBtn.disabled ? '.4' : '1';
@@ -185,12 +199,19 @@
         '</button>' +
         (open ? '<div class="st-detail">' + catDetail(c.v, sign, c.name) + '</div>' : '') +
       '</div>';
-    }).join('') || '<div class="st-empty">这个周期没有记账</div>';
+    }).join('') ||
+      '<div class="empty-state" style="padding:32px 12px;grid-column:1/-1">' +
+        '<span class="es-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg></span>' +
+        '<div class="es-t">这个周期没有记账</div>' +
+        '<div class="es-s">切换到其他周期或收支类型看看</div>' +
+      '</div>';
 
     setHover(state.hoverCat);
 
     var ts = items.map(function (x) { return x.t; });
     document.getElementById('foot-range').textContent = XB.ymd(Math.min.apply(null, ts)) + ' — ' + XB.ymd(Math.max.apply(null, ts));
+    var metaEl = document.getElementById('foot-meta');
+    if (metaEl) metaEl.textContent = '数据来源：小布记忆本地账单备份 · 共 ' + XB.i18n(items.length) + ' 笔 · 纯静态站点，数据仅存于你的浏览器';
   }
 
   /* 百分比：不足 0.5% 显示 <1%，别显示成 0% */
@@ -244,6 +265,9 @@
     }
     var slot = pw / n, bw = Math.max(2, slot * 0.62);
     var peak = vals.indexOf(Math.max.apply(null, vals));
+    /* ⑥ 均值参考线：当前周期各桶均值，虚线 + 标签（画在柱子下方） */
+    var avgVal = vals.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, n);
+    var avgColor = getComputedStyle(document.documentElement).getPropertyValue('--dim-4').trim();
     vals.forEach(function (val, i) {
       var h = ph * val / mx, x = left + slot * i + (slot - bw) / 2;
       s += '<rect x="' + x.toFixed(1) + '" y="' + (top + ph - h).toFixed(1) + '" width="' + bw.toFixed(1) +
@@ -253,6 +277,12 @@
       if (i % every === 0)
         s += '<text x="' + (x + bw/2).toFixed(1) + '" y="' + (top + ph + 18).toFixed(1) + '" text-anchor="middle" class="c-text">' + labelAt(i) + '</text>';
     });
+    /* 均值参考线：画在柱子之上，半透明虚线 + 右端标签 */
+    if (avgVal > 0) {
+      var avgY = top + ph - ph * avgVal / mx;
+      s += '<line x1="' + left + '" y1="' + avgY.toFixed(1) + '" x2="' + (W - 12) + '" y2="' + avgY.toFixed(1) + '" stroke="' + avgColor + '" stroke-width="1.2" stroke-dasharray="6 4" opacity=".8"/>';
+      s += '<text x="' + (W - 14) + '" y="' + (avgY - 5).toFixed(1) + '" text-anchor="end" font-size="10" fill="' + avgColor + '">均值 ' + XB.money0(avgVal) + '</text>';
+    }
     /* 峰值标注 */
     if (peak >= 0 && vals[peak] > 0) {
       var px = left + slot * peak + slot / 2, py = top + ph - ph * vals[peak] / mx;

@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=28">
+<link rel="stylesheet" href="expense.css?v=29">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载 -->
 <script>window.__XB_DATA_PROMISE=fetch('data/bills.min.json?v=1').then(function(r){return r.json();}).catch(function(){return null;});</script>
 <script>(function(){var ids=['cream','cinema'],s=null;try{s=localStorage.getItem('theme')}catch(e){}var dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=ids.indexOf(s)>=0?s:(dk?'cinema':'cream')})();</script>
@@ -94,12 +94,13 @@
 
 <footer class="foot">
   <div class="foot-in">
-    <span id="foot-range">—</span><span class="sep">·</span>
-    <button class="home-theme" id="btn-theme" type="button" aria-label="切换主题" style="appearance:none;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;cursor:pointer">切换主题</button>
+    <div class="foot-row"><span id="foot-range">—</span><span class="sep">·</span>
+    <button class="home-theme" id="btn-theme" type="button" aria-label="切换主题">切换主题</button></div>
+    <div class="foot-meta" id="foot-meta">数据来源：小布记忆本地账单备份 · 纯静态站点，数据仅存于你的浏览器</div>
   </div>
 </footer>
 
-<script src="shared.js?v=22"></script>
+<script src="shared.js?v=24"></script>
 <script>
 (function () {
   var items, dashReady = false;
@@ -128,7 +129,10 @@
     document.getElementById('month-prev').disabled = idx >= gm.order.length - 1;
     document.getElementById('month-prev').style.opacity = idx >= gm.order.length - 1 ? '.35' : '1';
 
-    renderPeriodCards(listRows);
+    /* 上期（更早一个月）行数据，用于 KPI 环比 */
+    var prevKey = gm.order[idx + 1] || '';
+    var prevRows = gm.map[prevKey] || [];
+    renderPeriodCards(listRows, prevRows);
 
     var gd = XB.groupByDay(listRows);
     var mExp = XB.sum(listRows, 'exp'), mInc = XB.sum(listRows, 'inc');
@@ -151,8 +155,10 @@
         '<div class="mb-stat"><span class="lb">收入</span><b class="num' + (mInc > 0 ? ' inc' : '') + '">' + XB.money(mInc) + '</b></div>' +
         '<div class="mb-count">共 ' + listRows.length + ' 笔</div>' +
       '</div>' + daysHtml + '</div>';
-    document.getElementById('recent-days').innerHTML = html ||
-      '<div style="padding:44px 0;text-align:center;color:var(--mute);font-size:13px">这个月没有记账</div>';
+    document.getElementById('recent-days').innerHTML = html || emptyStateHtml(
+      '这个月还没有记账', '试试切换到其他月份，看看过去的消费记录', '查看最近一个月',
+      "document.getElementById('month-next').disabled && document.getElementById('month-prev').click()"
+    );
   }
 
   /* ---------- 全量概览（只算一次） ---------- */
@@ -174,13 +180,15 @@
     document.getElementById('d-side-days').textContent = XB.i18n(dayCnt);
     document.getElementById('d-side-max').textContent = XB.money0(maxOne);
     document.getElementById('foot-range').textContent = XB.ymd(min) + ' — ' + XB.ymd(max);
+    var metaEl = document.getElementById('foot-meta');
+    if (metaEl) metaEl.textContent = '数据来源：小布记忆本地账单备份 · 共 ' + XB.i18n(arr.length) + ' 笔 · 跨度 ' + span + ' · 纯静态站点，数据仅存于你的浏览器';
 
     trendChart(arr);
     heatMap(arr, max);
   }
 
   /* ---------- 月份联动卡片 ---------- */
-  function renderPeriodCards(rows) {
+  function renderPeriodCards(rows, prevRows) {
     var exp = rows.filter(function (x) { return x.y === 0; });
     var expSum = XB.sum(exp, 'exp'), incSum = XB.sum(rows, 'inc');
     var dt0 = rows.length ? XB.d(rows[0].t) : XB.d(Date.now());
@@ -188,6 +196,8 @@
     var avg = expSum / daysInMonth;
     var todayKey = XB.ymd(Date.now());
     var todayRows = items.filter(function (x) { return XB.ymd(x.t) === todayKey; });
+    var yKey = XB.ymd(Date.now() - 86400000);
+    var yRows = items.filter(function (x) { return XB.ymd(x.t) === yKey; });
 
     setText('k-exp', XB.money(expSum));
     setText('k-inc', XB.money(incSum));
@@ -195,6 +205,15 @@
     setText('k-avg', XB.money(avg));
     setText('k-texp', XB.money(XB.sum(todayRows, 'exp')));
     setText('k-tinc', XB.money(XB.sum(todayRows, 'inc')));
+
+    /* ① KPI 环比：本月 vs 上月、今日 vs 昨日（涨红跌绿） */
+    XB.setDelta('k-exp', expSum, XB.sum(prevRows, 'exp'), true);
+    XB.setDelta('k-inc', incSum, XB.sum(prevRows, 'inc'), true);
+    XB.setDelta('k-cnt', rows.length, prevRows.length, false);
+    var prevDays = prevRows.length ? new Date(XB.d(prevRows[0].t).getUTCFullYear(), XB.d(prevRows[0].t).getUTCMonth() + 1, 0).getUTCDate() : 30;
+    XB.setDelta('k-avg', avg, XB.sum(prevRows, 'exp') / Math.max(1, prevDays), true);
+    XB.setDelta('k-texp', XB.sum(todayRows, 'exp'), XB.sum(yRows, 'exp'), true);
+    XB.setDelta('k-tinc', XB.sum(todayRows, 'inc'), XB.sum(yRows, 'inc'), true);
 
     var mLabel = rows.length ? XB.monthShort(rows[0].t) : '—';
     setText('donut-month', mLabel);
@@ -212,6 +231,16 @@
   }
 
   function setText(id, v) { document.getElementById(id).textContent = v; }
+
+  /* ④ 空状态卡（Oura ex-empty-state-card 风格）：图标 + 主文案 + 引导 + 可选动作 */
+  function emptyStateHtml(title, sub, actionLabel, actionCode) {
+    return '<div class="empty-state">' +
+      '<span class="es-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15h6"/></svg></span>' +
+      '<div class="es-t">' + XB.esc(title) + '</div>' +
+      '<div class="es-s">' + XB.esc(sub) + '</div>' +
+      (actionLabel && actionCode ? '<button type="button" class="es-a" onclick="' + actionCode + '">' + XB.esc(actionLabel) + '</button>' : '') +
+      '</div>';
+  }
 
   /* 分类 → 颜色：本月按金额排名取色，环图/榜单/色条三者一致 */
   function buildColorOf(rows) {
@@ -236,6 +265,10 @@
     var mx = XB.niceMax(Math.max.apply(null, vals));
     var acc = cssVar('--accent'), grid = cssVar('--hairline'), mute = cssVar('--mute');
     var c5 = cssVar('--dim-5');
+    /* ⑥ 月均参考线：12 个月支出的均值，虚线 + 右侧标签 */
+    var avg12 = vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : 0;
+    var avgY = top + ph - ph * avg12 / mx;
+    var avgColor = cssVar('--dim-4');
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="近12个月支出趋势">';
     s += '<defs><linearGradient id="dashTrendFill" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0%" stop-color="' + acc + '" stop-opacity=".34"/>' +
@@ -244,6 +277,11 @@
       var gv = mx * g / 4, gy = top + ph - ph * g / 4;
       s += '<line x1="' + left + '" y1="' + gy.toFixed(1) + '" x2="' + (W - 12) + '" y2="' + gy.toFixed(1) + '" stroke="' + grid + '"' + (g ? ' stroke-dasharray="3 5"' : '') + '/>';
       s += '<text x="' + (left - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="' + mute + '">' + (gv >= 10000 ? (gv / 10000).toFixed(1) + '万' : gv.toFixed(0)) + '</text>';
+    }
+    /* 月均参考线（画在数据下方，避免遮挡折线） */
+    if (avg12 > 0) {
+      s += '<line x1="' + left + '" y1="' + avgY.toFixed(1) + '" x2="' + (W - 12) + '" y2="' + avgY.toFixed(1) + '" stroke="' + avgColor + '" stroke-width="1.2" stroke-dasharray="6 4" opacity=".75"/>';
+      s += '<text x="' + (W - 14) + '" y="' + (avgY - 5).toFixed(1) + '" text-anchor="end" font-size="10" fill="' + avgColor + '">月均 ' + XB.money0(avg12) + '</text>';
     }
     var slot = pw / Math.max(1, vals.length - 1);
     var pts = vals.map(function (v, i) { return [left + slot * i, top + ph - ph * v / mx, v]; });
@@ -298,7 +336,9 @@
           '<div class="tr-tip-r"><span>支出</span><b class="ex">− ' + XB.money(d.exp) + '</b></div>' +
           '<div class="tr-tip-r"><span>收入</span><b class="in">+ ' + XB.money(d.inc) + '</b></div>' +
           '<div class="tr-tip-r"><span>结余</span><b class="' + (net < 0 ? 'ex' : 'in') + '">' +
-          (net < 0 ? '− ' : '+ ') + XB.money(Math.abs(net)) + '</b></div>';
+          (net < 0 ? '− ' : '+ ') + XB.money(Math.abs(net)) + '</b></div>' +
+          (avg12 > 0 ? '<div class="tr-tip-r"><span>月均</span><b class="' + (d.exp >= avg12 ? 'ex' : 'in') + '">' +
+          (d.exp >= avg12 ? '高 ' : '低 ') + Math.abs((d.exp - avg12) / avg12 * 100).toFixed(0) + '%</b></div>' : '');
         shown = idx;
       }
       var px = d.x / W * r.width, py = d.y / H * r.height;

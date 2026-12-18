@@ -329,6 +329,41 @@
     return { key: key, label: label, unit: unit, ticks: ticks, n: n, list: list, vals: vals, start: start, end: end };
   }
 
+  /* ---------- KPI 环比：涨红跌绿（中国习惯） ----------
+     金额类(asMoney=true)显示绝对差额（较上期 +¥xxx / −¥xxx），
+     避免房租等大额集中支出造成 3544% 这类失真的爆炸百分比；
+     笔数/计数类(asMoney=false)显示百分比。
+     上期缺失 / 上期为 0 / 非有限值 → 显示「—」不误导。 */
+  function deltaHtml(cur, prev, asMoney) {
+    if (prev == null || !isFinite(prev) || prev <= 0 || !isFinite(cur)) {
+      return '<span class="delta flat" title="暂无上期数据">—</span>';
+    }
+    var diff = cur - prev;
+    var sign = diff > 0.005 ? 'up' : (diff < -0.005 ? 'down' : 'flat');
+    if (sign === 'flat') return '<span class="delta flat">—</span>';
+    var arrow = sign === 'up' ? '▲' : '▼';
+    var txt, tip;
+    if (asMoney) {
+      txt = (sign === 'up' ? '+' : '−') + money0(Math.abs(diff));
+      tip = '较上期 ' + (sign === 'up' ? '多 ' : '少 ') + money0(Math.abs(diff));
+    } else {
+      var pct = Math.abs(diff) / prev * 100;
+      txt = (pct >= 100 ? Math.round(pct) : pct.toFixed(1)) + '%';
+      tip = '较上期 ' + arrow + ' ' + txt;
+    }
+    return '<span class="delta ' + sign + '" title="' + tip + '">' + arrow + ' ' + txt + '</span>';
+  }
+  /* 把环比标签注入到某个 KPI 格（按其中数字元素的 id 定位），不改 HTML 结构 */
+  function setDelta(id, cur, prev, asMoney) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var cell = el.closest ? el.closest('.kpi-cell') : el.parentNode;
+    if (!cell) return;
+    var slot = cell.querySelector('.delta');
+    if (!slot) { slot = document.createElement('span'); cell.appendChild(slot); }
+    slot.outerHTML = deltaHtml(cur, prev, !!asMoney);
+  }
+
   /* ---------- 聚合 ---------- */
   function groupByMonth(items, kind) {
     var map = {}, order = [];
@@ -360,6 +395,7 @@
     i18n: i18n, i18n2: i18n2, money: money, money0: money0, esc: esc, niceMax: niceMax,
     CAT_CN: CAT_CN, catCn: catCn, catIcon: catIcon, pal: pal, load: load, loadError: loadError,
     initTheme: initTheme, groupByMonth: groupByMonth, sum: sum, groupByDay: groupByDay,
-    titleParts: titleParts, periodKeys: periodKeys, periodView: periodView
+    titleParts: titleParts, periodKeys: periodKeys, periodView: periodView,
+    deltaHtml: deltaHtml, setDelta: setDelta
   };
 })(window);

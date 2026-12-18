@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-invoice-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-invoice-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/favicon-invoice-180.png">
-<link rel="stylesheet" href="expense.css?v=28">
+<link rel="stylesheet" href="expense.css?v=29">
 <!-- 加载提速：在 <head> 就把账单数据拉起来，和页面其余资源并行下载
      （否则要等 HTML 解析完、再等 shared.js，串行多花一两个 RTT）。
      这里只发起请求，结果挂在 window 上给 shared.js 复用。 -->
@@ -84,27 +84,36 @@
     <div class="kpi-cell"><div class="l">结余</div><div class="v num" id="k-net">—</div></div>
   </div>
 
-  <div id="filter-panel" style="display:none;margin-bottom:18px">
-    <div class="toolbar" style="position:static;background:transparent;backdrop-filter:none;border:0;padding:0">
-      <div class="toolbar-in" style="padding:0">
-        <input class="input" id="f-search" type="search" placeholder="搜索商品 / 商户 / 备注…" autocomplete="off">
-        <select class="select" id="f-cat"><option value="">全部分类</option></select>
-      </div>
-    </div>
+  <!-- ② 搜索条常驻：PostHog search-input 风格，输入即过滤 -->
+  <div class="search-bar" id="filter-panel">
+    <input class="input" id="f-search" type="search" placeholder="搜索商品 / 商户 / 备注…" autocomplete="off" aria-label="搜索账单">
+    <select class="select" id="f-cat" aria-label="按分类筛选"><option value="">全部分类</option></select>
   </div>
 
   <div id="days" class="list"></div>
 </div>
 
 <footer class="foot">
-  <div class="foot-in"><span id="foot-range">—</span><span class="sep">·</span><button class="home-theme" id="btn-theme" type="button" aria-label="切换主题">切换主题</button></div>
+  <div class="foot-in">
+    <div class="foot-row"><span id="foot-range">—</span><span class="sep">·</span><button class="home-theme" id="btn-theme" type="button" aria-label="切换主题">切换主题</button></div>
+    <div class="foot-meta" id="foot-meta">数据来源：小布记忆本地账单备份 · 纯静态站点，数据仅存于你的浏览器</div>
+  </div>
 </footer>
 
-<script src="shared.js?v=22"></script>
+<script src="shared.js?v=24"></script>
 <script>
 (function () {
   var items, state = { kind: 'exp', period: 'month', offset: 0, search: '', cat: '' };
   function text(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+  /* ④ 空状态卡（Oura 风格） */
+  function emptyStateHtml(title, sub, actionLabel, actionCode) {
+    return '<div class="empty-state">' +
+      '<span class="es-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></span>' +
+      '<div class="es-t">' + XB.esc(title) + '</div>' +
+      '<div class="es-s">' + XB.esc(sub) + '</div>' +
+      '<button type="button" class="es-a" onclick="' + actionCode + '">' + XB.esc(actionLabel) + '</button>' +
+      '</div>';
+  }
   XB.initTheme(render);
   XB.load(function (data) {
     if (!data) { XB.loadError(); return; }
@@ -135,10 +144,7 @@
     Object.keys(cats).sort().forEach(function (c) {
       var o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o);
     });
-    if (state.cat) {
-      sel.value = state.cat;
-      document.getElementById('filter-panel').style.display = 'block';
-    }
+    if (state.cat) sel.value = state.cat;
   }
 
 /* 当前锚点：数据最新月份 */
@@ -192,6 +198,16 @@
     netEl.textContent = XB.money(incSum - expSum);
     netEl.style.color = (incSum - expSum) >= 0 ? 'var(--income)' : 'var(--expense)';
 
+    /* ① KPI 环比：本期 vs 上一期（offset-1 = 更早一期，涨红跌绿） */
+    var pv = XB.periodView(items, state.kind, state.period, state.offset - 1);
+    var pExp = XB.sum(pv.list, 'exp'), pInc = XB.sum(pv.list, 'inc');
+    var pDays = XB.groupByDay(pv.list).order.length;
+    XB.setDelta('k-exp', expSum, pExp, true);
+    XB.setDelta('k-inc', incSum, pInc, true);
+    XB.setDelta('k-cnt', cnt, pv.list.length, false);
+    XB.setDelta('k-avg', avgV, pExp / Math.max(1, pDays), true);
+    XB.setDelta('k-max', maxOne, pv.list.reduce(function (m, x) { return x.a > m ? x.a : m; }, 0), true);
+
     document.getElementById('prev-month').disabled = state.period === 'all';
     document.getElementById('next-month').disabled = state.offset >= 0 || state.period === 'all';
     document.getElementById('next-month').style.opacity = (state.offset >= 0 || state.period === 'all') ? '.4' : '1';
@@ -232,9 +248,14 @@
           rows.map(rowHtml).join('') + '</div>';
       }).join('');
     }
-    document.getElementById('days').innerHTML = html || '<div style="padding:50px;text-align:center;color:var(--mute)">这段时间没有符合条件的记账</div>';
+    document.getElementById('days').innerHTML = html || emptyStateHtml(
+      '没有符合条件的账单', '换个时间范围，或清空搜索与分类筛选再试试', '清空筛选',
+      "document.getElementById('filter-btn').click()"
+    );
     var ts = items.map(function (x) { return x.t; });
     document.getElementById('foot-range').textContent = XB.ymd(Math.min.apply(null, ts)) + ' — ' + XB.ymd(Math.max.apply(null, ts));
+    var metaEl = document.getElementById('foot-meta');
+    if (metaEl) metaEl.textContent = '数据来源：小布记忆本地账单备份 · 共 ' + XB.i18n(items.length) + ' 笔 · 纯静态站点，数据仅存于你的浏览器';
   }
 
   function rowHtml(x) {
@@ -266,9 +287,12 @@
   });
   document.getElementById('prev-month').addEventListener('click', function () { state.offset--; render(); });
   document.getElementById('next-month').addEventListener('click', function () { if (state.offset < 0) { state.offset++; render(); } });
-  var filterBtn = document.getElementById('filter-btn'), panel = document.getElementById('filter-panel');
-  filterBtn.addEventListener('click', function () {
-    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  var searchEl = document.getElementById('f-search'), catEl = document.getElementById('f-cat');
+  document.getElementById('filter-btn').addEventListener('click', function () {
+    /* 搜索条已常驻：按钮改为一键清空筛选并聚焦搜索框 */
+    searchEl.value = ''; catEl.value = '';
+    state.search = ''; state.cat = ''; render();
+    searchEl.focus();
   });
   var timer = null;
   document.getElementById('f-search').addEventListener('input', function (e) {
