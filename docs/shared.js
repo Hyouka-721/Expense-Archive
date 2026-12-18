@@ -272,7 +272,13 @@
     '中国移动扬州分公司': '中国移动', '中国移动和包官方旗舰店': '中国移动和包',
     '同程文化旅游发展有限公司': '同程旅行', '蜜雪冰城股份有限公司': '蜜雪冰城',
     '袁记食品集团股份有限公司': '袁记云饺', '江苏省苏北人民医院': '苏北人民医院',
-    'SapphireEntertainment(HK)Co.,Limited': 'Sapphire', 'XSOLLA(USA),INC': 'Xsolla'
+    'SapphireEntertainment(HK)Co.,Limited': 'Sapphire', 'XSOLLA(USA),INC': 'Xsolla',
+    /* 用户点名追加（2026-12-18） */
+    '高邮市好享易购生活广场临泽店': '好客超市',
+    '拼多多平台商户': '拼多多',
+    '中国铁路': '12306', '铁路12306': '12306', '12306消费': '12306',
+    '南京地铁乘车': '南京地铁', '南京地铁乘车服务': '南京地铁',
+    '民权县牛元振餐饮店': '易乐生活广场北关店'
   };
   /* 未收录的长名：去括号、去公司/门店后缀、去行政地名前缀，压到 10 字以内 */
   function shortName(s) {
@@ -318,7 +324,11 @@
     }
     if (r) { push(m); push(p); }   /* 备注当标题：商户 + 商品名垫在副标题 */
     else { push(m); }             /* 商品名当标题：副标题给商户 */
-    if (!rest.length) push(catCn(x.c));  /* 都没有就退到分类（用中文名，别露出英文 key） */
+    /* 都没有就退到分类；但两种情况别补：① 只有商户名（p/m 压短后同名，如 12306/南京地铁，
+       以及 m 直接当标题的拼多多），副标题留空更干净；② 商品名与商户名同名（信息重复） */
+    var onlyMerchant = !r && !p && m;   /* 只有商户名，它已经是主标题 */
+    var dupNames = p && p === m;        /* 商品名与商户名压短后同名 */
+    if (!rest.length && !onlyMerchant && !dupNames) push(catCn(x.c));
     return { primary: primary, secondary: rest.join(' · ') };
   }
 
