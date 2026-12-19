@@ -472,6 +472,51 @@
     return { map: map, order: order.sort().reverse() };
   }
 
+  /* ---------- 回到顶部按钮 ----------
+     按钮挂在 body 上，但 nav.js 切栏目会整段替换 body.innerHTML，按钮会被带走。
+     所以：滚动/点击监听挂在 window 与 document 上（不会随替换消失），
+     并用 MutationObserver 盯着 body，一旦按钮不在了就自动重新挂回。 */
+  var backTopBtn = null;
+  var BACKTOP_AT = 320;   /* 下滑超过这个像素数才出现 */
+  function ensureBackTop() {
+    if (!backTopBtn || !backTopBtn.parentNode) {
+      backTopBtn = document.createElement('button');
+      backTopBtn.type = 'button';
+      backTopBtn.className = 'back-to-top';
+      backTopBtn.setAttribute('aria-label', '回到顶部');
+      backTopBtn.title = '回到顶部';
+      backTopBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 12l6-6 6 6"/></svg>';
+      document.body.appendChild(backTopBtn);
+    }
+    syncBackTop();
+  }
+  function syncBackTop() {
+    if (!backTopBtn || !backTopBtn.parentNode) { ensureBackTop(); return; }
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (y > BACKTOP_AT) backTopBtn.classList.add('is-on');
+    else backTopBtn.classList.remove('is-on');
+  }
+  function scrollToTop() {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); }
+    catch (e) { window.scrollTo(0, 0); }
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.back-to-top')) scrollToTop();
+  });
+  window.addEventListener('scroll', syncBackTop, { passive: true });
+  function mountBackTop() {
+    ensureBackTop();
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(function () {
+        if (!backTopBtn || !backTopBtn.parentNode) ensureBackTop();
+      });
+      mo.observe(document.body, { childList: true });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBackTop);
+  else mountBackTop();
+
   global.XB = {
     TZ: TZ, d: d, pad: pad, ymd: ymd, ymKey: ymKey, dayKey: dayKey, ymLabel: ymLabel,
     monthShort: monthShort, dayLabel: dayLabel, timeOf: timeOf, yearOf: yearOf, weekday: weekday,
@@ -479,6 +524,7 @@
     CAT_CN: CAT_CN, catCn: catCn, catIcon: catIcon, pal: pal, load: load, loadError: loadError,
     initTheme: initTheme, groupByMonth: groupByMonth, sum: sum, groupByDay: groupByDay,
     titleParts: titleParts, shortName: shortName, periodKeys: periodKeys, periodView: periodView,
-    deltaHtml: deltaHtml, setDelta: setDelta
+    deltaHtml: deltaHtml, setDelta: setDelta,
+    syncBackTop: syncBackTop, ensureBackTop: ensureBackTop
   };
 })(window);

@@ -1522,3 +1522,31 @@ select:focus-visible,
 .foot-in { flex-direction: column; align-items: flex-start; gap: 8px; }
 .foot-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .foot-meta { font-size: 11px; color: var(--faint); line-height: 1.6; }
+
+/* ⑩ 回到顶部：下滑浮现的圆形悬浮按钮（参考白底淡影上箭头，改为圆形外框） */
+.back-to-top {
+  position: fixed; right: 26px; bottom: 26px; z-index: 800;
+  width: 46px; height: 46px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--hairline); border-radius: 50%;
+  background: var(--canvas); color: var(--ink-2);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  opacity: 0; visibility: hidden; transform: translateY(10px) scale(.94);
+  transition: opacity .24s var(--ease), transform .24s var(--ease), visibility .24s,
+              color var(--t) var(--ease), border-color var(--t) var(--ease), background var(--t) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.back-to-top.is-on { opacity: 1; visibility: visible; transform: none; }
+.back-to-top:hover { color: var(--accent); border-color: var(--accent-line, var(--accent)); background: var(--accent-wash); transform: translateY(-2px); }
+.back-to-top:active { transform: translateY(0) scale(.95); }
+.back-to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.back-to-top svg { width: 19px; height: 19px; display: block; }
+@media (max-width: 520px) {
+  .back-to-top { right: 16px; bottom: 18px; width: 42px; height: 42px; }
+  .back-to-top svg { width: 17px; height: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-to-top { transition: opacity .01s, visibility .01s; }
+  .back-to-top:hover { transform: none; }
+}

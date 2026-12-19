@@ -85,6 +85,7 @@
     runScripts(c.scripts);
     var y = scrollPos[p] || 0;
     window.scrollTo(0, y);
+    if (window.XB && XB.ensureBackTop) XB.ensureBackTop();   /* body 被替换后重新挂回回到顶部按钮 */
     var on = document.querySelector('.page-switch a.is-on');
     if (on && on.focus) { try { on.focus({ preventScroll: true }); } catch (e) {} }
   }
